@@ -18,6 +18,7 @@ import 'package:folio_mobile_ui/common/widgets/absence/absence_subject_tile.dart
 import 'package:folio_mobile_ui/common/widgets/absence/absence_viewable.dart';
 import 'package:folio_mobile_ui/common/widgets/miss_tile.dart';
 import 'package:folio_mobile_ui/pages/absences/absence_subject_modal.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio/ui/filter/sort.dart';
 import 'package:flutter/material.dart';
 import 'package:folio/models/settings.dart';
@@ -208,6 +209,7 @@ class AbsencesPageState extends State<AbsencesPage>
 
   @override
   Widget build(BuildContext context) {
+    final settings = Provider.of<SettingsProvider>(context);
     user = Provider.of<UserProvider>(context);
     absenceProvider = Provider.of<AbsenceProvider>(context);
     noteProvider = Provider.of<NoteProvider>(context);
@@ -261,18 +263,27 @@ class AbsencesPageState extends State<AbsencesPage>
                         ),
                         const SizedBox(width: 12.0),
                         ],
-                        Expanded(
-                          child: Text(
-                            "Absences".i18n,
-                            style: TextStyle(
-                              fontSize: 28.0,
-                              fontWeight: FontWeight.w800,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
+                        if (!Navigator.of(context).canPop() &&
+                            settings.navbarStyle == 'top_left')
+                          const Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TopLeftNavPill(currentPage: 'absences'),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: Text(
+                              "Absences".i18n,
+                              style: TextStyle(
+                                fontSize: 28.0,
+                                fontWeight: FontWeight.w800,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
                         IconButton(
                           onPressed: () {
                             showDialog(

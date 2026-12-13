@@ -20,6 +20,7 @@ import 'package:folio_mobile_ui/common/widgets/lesson/lesson_viewable.dart';
 import 'package:folio_mobile_ui/pages/timetable/fs_timetable.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_route_handler.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -263,19 +264,33 @@ class TimetablePageState extends State<TimetablePage>
                             ),
                           );
                         }(),
-                        // "Órarend" title
-                        Expanded(
-                          child: Text(
-                            "timetable".i18n,
-                            style: TextStyle(
-                              fontSize: 28.0,
-                              fontWeight: FontWeight.w800,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
+                        // "Órarend" title or top-left Material You split pill
+                        if (!Navigator.of(context).canPop() &&
+                            settingsProvider.navbarStyle == 'top_left') ...[
+                          const Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: TopLeftNavPill(currentPage: 'timetable'),
+                              ),
                             ),
                           ),
-                        ),
+                          const SizedBox(width: 8.0),
+                        ] else
+                          Expanded(
+                            child: Text(
+                              "timetable".i18n,
+                              style: TextStyle(
+                                fontSize: 28.0,
+                                fontWeight: FontWeight.w800,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
+                            ),
+                          ),
                         // Compact inline week selector
                         Container(
                           decoration: BoxDecoration(

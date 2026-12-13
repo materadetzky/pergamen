@@ -1038,7 +1038,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.22",
+                                  "Pergamen v1.2.23",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -1847,20 +1847,72 @@ class SettingsScreenState extends State<SettingsScreen>
         ],
       ),
 
-      // Navbar order
+      // Navbar style & order
       _SettingsSection(
         category: 'appearance',
         searchTerms: [
           'navbar',
           'navigáció',
           'navigation',
+          'lebegő',
+          'floating',
+          'rögzített',
+          'docked',
+          'kapszula',
+          'pill',
+          'top left',
+          'bal felső',
           'átrendezés',
           'reorder',
           'menü',
           'menu',
         ],
-        items: const [
-          MenuNavbarOrder(),
+        items: [
+          PanelButton(
+            leading: Icon(Icons.space_dashboard_rounded,
+                size: 22.0, color: iconColor),
+            title:
+                Text('navbar_style'.i18n, style: TextStyle(color: titleColor)),
+            trailing: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: settings.navbarStyle,
+                isDense: true,
+                borderRadius: BorderRadius.circular(16.0),
+                dropdownColor: Theme.of(context).colorScheme.surface,
+                icon: Padding(
+                  padding: const EdgeInsets.only(left: 4.0),
+                  child: Icon(Icons.unfold_more_rounded,
+                      size: 18.0, color: chevronColor),
+                ),
+                style: TextStyle(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                  color: valueColor,
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: 'floating',
+                    child: Text('navbar_style_floating'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: 'docked',
+                    child: Text('navbar_style_docked'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: 'top_left',
+                    child: Text('navbar_style_top_left'.i18n),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  _haptic();
+                  settings.update(navbarStyle: v);
+                  setState(() {});
+                },
+              ),
+            ),
+          ),
+          const MenuNavbarOrder(),
         ],
       ),
 

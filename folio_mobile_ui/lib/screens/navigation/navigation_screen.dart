@@ -236,7 +236,7 @@ class NavigationScreenState extends State<NavigationScreen>
         return false;
       },
       child: Scaffold(
-        extendBody: true,
+        extendBody: settings.navbarStyle == 'floating',
         body: Stack(
           alignment: Alignment.bottomCenter,
           children: [
@@ -253,41 +253,43 @@ class NavigationScreenState extends State<NavigationScreen>
             // Status bar
             const StatusBar(),
 
-            // Floating Bottom Navigation Bar
-            Navbar(
-              selectedIndex: selected.index,
-              onSelected: onPageSelected,
-              items: [
-                ...navbarOrder.map((page) => _buildNavItem(
-                      context,
-                      page: page,
-                      navFirstName: navFirstName,
-                      navUpdateProvider: navUpdateProvider,
-                      user: user,
-                    )),
-                NavItem(
-                  title: "more".i18n,
-                  icon: ProfileImage(
-                    name: navFirstName,
-                    backgroundColor: Theme.of(context).colorScheme.tertiary,
-                    badge: navUpdateProvider.available,
-                    role: user.role,
-                    profilePictureString: user.picture,
-                    gradeStreak: (user.gradeStreak ?? 0) > 1,
-                    radius: 13.5,
+            // Bottom Navigation Bar (hidden when Top-Left M3 Pill mode is active)
+            if (settings.navbarStyle != 'top_left')
+              Navbar(
+                selectedIndex: selected.index,
+                onSelected: onPageSelected,
+                docked: settings.navbarStyle == 'docked',
+                items: [
+                  ...navbarOrder.map((page) => _buildNavItem(
+                        context,
+                        page: page,
+                        navFirstName: navFirstName,
+                        navUpdateProvider: navUpdateProvider,
+                        user: user,
+                      )),
+                  NavItem(
+                    title: "more".i18n,
+                    icon: ProfileImage(
+                      name: navFirstName,
+                      backgroundColor: Theme.of(context).colorScheme.tertiary,
+                      badge: navUpdateProvider.available,
+                      role: user.role,
+                      profilePictureString: user.picture,
+                      gradeStreak: (user.gradeStreak ?? 0) > 1,
+                      radius: 13.5,
+                    ),
+                    activeIcon: ProfileImage(
+                      name: navFirstName,
+                      backgroundColor: Theme.of(context).colorScheme.tertiary,
+                      badge: navUpdateProvider.available,
+                      role: user.role,
+                      profilePictureString: user.picture,
+                      gradeStreak: (user.gradeStreak ?? 0) > 1,
+                      radius: 13.5,
+                    ),
                   ),
-                  activeIcon: ProfileImage(
-                    name: navFirstName,
-                    backgroundColor: Theme.of(context).colorScheme.tertiary,
-                    badge: navUpdateProvider.available,
-                    role: user.role,
-                    profilePictureString: user.picture,
-                    gradeStreak: (user.gradeStreak ?? 0) > 1,
-                    radius: 13.5,
-                  ),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ),
       ),

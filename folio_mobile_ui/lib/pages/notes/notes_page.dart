@@ -28,6 +28,7 @@ import 'package:folio/api/providers/self_note_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/models/self_note.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio/utils/format.dart';
 import 'package:folio_kreta_api/models/absence.dart';
 import 'package:folio_kreta_api/models/homework.dart';
@@ -337,25 +338,34 @@ if (selfNoteProvider.todos.isNotEmpty) {
                         ),
                         const SizedBox(width: 12.0),
                         ],
-                        Expanded(
-                          child: Text(
-                            "notes".i18n,
-                            style: settings.fontFamily != '' && settings.titleOnlyFont
-                                ? GoogleFonts.getFont(
-                                    settings.fontFamily,
-                                    textStyle: TextStyle(
+                        if (!Navigator.of(context).canPop() &&
+                            settings.navbarStyle == 'top_left')
+                          const Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TopLeftNavPill(currentPage: 'notes'),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: Text(
+                              "notes".i18n,
+                              style: settings.fontFamily != '' && settings.titleOnlyFont
+                                  ? GoogleFonts.getFont(
+                                      settings.fontFamily,
+                                      textStyle: TextStyle(
+                                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                        fontSize: 28.0,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    )
+                                  : TextStyle(
                                       color: Theme.of(context).colorScheme.onPrimaryContainer,
                                       fontSize: 28.0,
                                       fontWeight: FontWeight.w800,
                                     ),
-                                  )
-                                : TextStyle(
-                                    color: Theme.of(context).colorScheme.onPrimaryContainer,
-                                    fontSize: 28.0,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                            ),
                           ),
-                        ),
                         GestureDetector(
                           onTap: () {
                             performHapticFeedback(settings.vibrate);

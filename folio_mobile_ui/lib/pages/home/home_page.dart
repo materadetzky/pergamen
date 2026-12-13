@@ -28,6 +28,7 @@ import 'package:folio_mobile_ui/common/widgets/update/update_dialog.dart';
 import 'package:folio_mobile_ui/common/widgets/update/update_tile.dart';
 import 'package:folio_mobile_ui/pages/home/live_card/live_card.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
 import 'package:provider/provider.dart';
@@ -226,38 +227,83 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                greeting,
-                                maxLines: 1,
-                                textAlign: TextAlign.start,
-                                style: cleanStyle(
-                                  TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 28.0,
-                                    letterSpacing: -0.5,
-                                    height: 1.15,
-                                    color: colorScheme.onPrimaryContainer,
+                            if (settings.navbarStyle == 'top_left') ...[
+                              Row(
+                                children: [
+                                  const TopLeftNavPill(currentPage: 'home'),
+                                  const SizedBox(width: 12.0),
+                                  Expanded(
+                                    child: Text(
+                                      formattedDate,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.end,
+                                      style: cleanStyle(
+                                        TextStyle(
+                                          fontSize: 13.0,
+                                          fontWeight: FontWeight.w600,
+                                          letterSpacing: 0.1,
+                                          color: colorScheme.onPrimaryContainer
+                                              .withValues(alpha: 0.65),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10.0),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  greeting,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.start,
+                                  style: cleanStyle(
+                                    TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 23.0,
+                                      letterSpacing: -0.4,
+                                      height: 1.15,
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 2.0),
-                            Text(
-                              formattedDate,
-                              textAlign: TextAlign.start,
-                              style: cleanStyle(
-                                TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.1,
-                                  color: colorScheme.onPrimaryContainer
-                                      .withValues(alpha: 0.65),
+                            ] else ...[
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  greeting,
+                                  maxLines: 1,
+                                  textAlign: TextAlign.start,
+                                  style: cleanStyle(
+                                    TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 28.0,
+                                      letterSpacing: -0.5,
+                                      height: 1.15,
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(height: 2.0),
+                              Text(
+                                formattedDate,
+                                textAlign: TextAlign.start,
+                                style: cleanStyle(
+                                  TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 0.1,
+                                    color: colorScheme.onPrimaryContainer
+                                        .withValues(alpha: 0.65),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

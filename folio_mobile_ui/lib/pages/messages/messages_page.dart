@@ -11,6 +11,7 @@ import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.da
 import 'package:folio_mobile_ui/common/empty.dart';
 import 'package:folio/ui/filter/sort.dart';
 import 'package:folio_mobile_ui/common/widgets/message/message_viewable.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
 import 'package:provider/provider.dart';
@@ -99,30 +100,39 @@ class MessagesPageState extends State<MessagesPage>
                         ),
                         const SizedBox(width: 12.0),
                         ],
-                        Expanded(
-                          child: Text(
-                            "Messages".i18n,
-                            style: settings.fontFamily != '' &&
-                                    settings.titleOnlyFont
-                                ? GoogleFonts.getFont(
-                                    settings.fontFamily,
-                                    textStyle: TextStyle(
+                        if (!Navigator.of(context).canPop() &&
+                            settings.navbarStyle == 'top_left')
+                          const Expanded(
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TopLeftNavPill(currentPage: 'messages'),
+                            ),
+                          )
+                        else
+                          Expanded(
+                            child: Text(
+                              "Messages".i18n,
+                              style: settings.fontFamily != '' &&
+                                      settings.titleOnlyFont
+                                  ? GoogleFonts.getFont(
+                                      settings.fontFamily,
+                                      textStyle: TextStyle(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer,
+                                        fontSize: 28.0,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    )
+                                  : TextStyle(
                                       color: Theme.of(context)
                                           .colorScheme
                                           .onPrimaryContainer,
                                       fontSize: 28.0,
                                       fontWeight: FontWeight.w800,
                                     ),
-                                  )
-                                : TextStyle(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimaryContainer,
-                                    fontSize: 28.0,
-                                    fontWeight: FontWeight.w800,
-                                  ),
+                            ),
                           ),
-                        ),
                         GestureDetector(
                           onTap: () {
                             performHapticFeedback(settings.vibrate);

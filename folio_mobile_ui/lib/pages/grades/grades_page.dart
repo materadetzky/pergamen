@@ -23,6 +23,7 @@ import 'package:folio_mobile_ui/pages/grades/graph.dart';
 import 'package:folio_mobile_ui/pages/grades/subject_grades_container.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_route_handler.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
+import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:provider/provider.dart';
 
 import 'grades_page.i18n.dart';
@@ -372,14 +373,20 @@ class _GradesPageState extends State<GradesPage>
                           ),
                           const SizedBox(width: 12.0),
                         ],
-                        Text(
-                          'page_title_grades'.i18n,
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: colorScheme.onPrimaryContainer,
+                        if (!Navigator.of(context).canPop() &&
+                            settings.navbarStyle == 'top_left')
+                          const Flexible(
+                            child: TopLeftNavPill(currentPage: 'grades'),
+                          )
+                        else
+                          Text(
+                            'page_title_grades'.i18n,
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.w800,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
                           ),
-                        ),
                         if (currentAvg > 0) ...[
                           const SizedBox(width: 10.0),
                           Container(

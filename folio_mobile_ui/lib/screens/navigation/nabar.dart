@@ -7,16 +7,57 @@ class Navbar extends StatelessWidget {
     required this.selectedIndex,
     required this.onSelected,
     required this.items,
+    this.docked = false,
   });
 
   final int selectedIndex;
   final void Function(int index) onSelected;
   final List<NavItem> items;
+  final bool docked;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    final Color pillBgColor = Color.alphaBlend(
+      colorScheme.primary.withValues(alpha: isDark ? 0.08 : 0.06),
+      colorScheme.surfaceContainerHigh,
+    );
+
+    // Non-floating (Docked) Material You Bottom Navigation Bar
+    if (docked) {
+      return Container(
+        width: double.infinity,
+        color: pillBgColor,
+        child: SafeArea(
+          top: false,
+          left: false,
+          right: false,
+          child: SizedBox(
+            height: 64.0,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: List.generate(
+                  items.length,
+                  (index) => Expanded(
+                    child: NavbarItem(
+                      item: items[index],
+                      active: index == selectedIndex,
+                      onTap: () => onSelected(index),
+                      itemsCount: items.length,
+                      docked: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     // Separate the main navigation destinations from the trailing "More" action button
     final bool hasActionItem = items.length > 1;
@@ -24,11 +65,6 @@ class Navbar extends StatelessWidget {
         hasActionItem ? items.sublist(0, items.length - 1) : items;
     final NavItem? actionItem = hasActionItem ? items.last : null;
     final int actionIndex = items.length - 1;
-
-    final Color pillBgColor = Color.alphaBlend(
-      colorScheme.primary.withValues(alpha: isDark ? 0.08 : 0.06),
-      colorScheme.surfaceContainerHigh,
-    );
 
     final Color actionBgColor = Color.alphaBlend(
       colorScheme.tertiary.withValues(alpha: isDark ? 0.28 : 0.22),
@@ -123,4 +159,3 @@ class Navbar extends StatelessWidget {
     );
   }
 }
-

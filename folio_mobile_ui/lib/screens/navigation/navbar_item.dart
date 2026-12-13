@@ -16,12 +16,14 @@ class NavbarItem extends StatelessWidget {
     required this.active,
     required this.onTap,
     this.itemsCount = 4,
+    this.docked = false,
   });
 
   final NavItem item;
   final bool active;
   final void Function() onTap;
   final int itemsCount;
+  final bool docked;
 
   @override
   Widget build(BuildContext context) {
@@ -42,13 +44,13 @@ class NavbarItem extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 280),
             curve: Curves.easeOutCubic,
-            width: circleSize,
-            height: circleSize,
+            width: docked ? (itemsCount >= 6 ? 48.0 : 56.0) : circleSize,
+            height: docked ? 36.0 : circleSize,
             decoration: BoxDecoration(
-              color: active
-                  ? colorScheme.secondaryContainer
-                  : Colors.transparent,
-              shape: BoxShape.circle,
+              color:
+                  active ? colorScheme.secondaryContainer : Colors.transparent,
+              borderRadius: docked ? BorderRadius.circular(18.0) : null,
+              shape: docked ? BoxShape.rectangle : BoxShape.circle,
             ),
             child: Center(
               child: AnimatedScale(
@@ -70,4 +72,3 @@ class NavbarItem extends StatelessWidget {
     );
   }
 }
-

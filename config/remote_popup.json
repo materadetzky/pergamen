@@ -1,9 +1,9 @@
 {
-  "id": "update_v1_2_22",
+  "id": "update_v1_2_23",
   "enabled": true,
   "title": "🎉 Új Pergamen verzió elérhető!",
-  "message": "Megjelent a Pergamen v1.2.22!\n\n• Egységesített felső Material You fejléc a Kezdőlapon (a Jegyek és Órarend fülekkel összhangban)\n• Egységesített Beállítások menü és ikonos Navigációs sáv\n• Hibajavítások és teljesítményoptimalizálás",
-  "tag": "v1.2.22",
+  "message": "Megjelent a Pergamen v1.2.23!\n\n• 3 választható Navbar stílus a Beállításokban: Lebegő, Rögzített (nem lebegő) és új Material You Bal felső kapszula (split pill)\n• Egységesített Kezdőlap fejléc és Beállítások menü\n• Hibajavítások és teljesítményoptimalizálás",
+  "tag": "v1.2.23",
   "platform": "all",
   "force_update": false,
   "buttons": [

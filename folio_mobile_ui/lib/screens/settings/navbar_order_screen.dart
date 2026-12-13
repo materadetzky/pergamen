@@ -127,8 +127,26 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = Provider.of<SettingsProvider>(context);
     final colorScheme = Theme.of(context).colorScheme;
     final isFull = _navbarItems.length >= _maxNavbarItems;
+    final styleOptions = <({String key, String label, IconData icon})>[
+      (
+        key: 'floating',
+        label: _s('navbar_style_floating'),
+        icon: Icons.view_carousel_rounded,
+      ),
+      (
+        key: 'docked',
+        label: _s('navbar_style_docked'),
+        icon: Icons.dock_rounded,
+      ),
+      (
+        key: 'top_left',
+        label: _s('navbar_style_top_left'),
+        icon: Icons.smart_button_rounded,
+      ),
+    ];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 20.0),
@@ -138,7 +156,7 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
         children: [
           // Title + slot counter
           Padding(
-            padding: const EdgeInsets.fromLTRB(4.0, 8.0, 4.0, 16.0),
+            padding: const EdgeInsets.fromLTRB(4.0, 8.0, 4.0, 14.0),
             child: Row(
               children: [
                 Text(
@@ -173,6 +191,79 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
                   ),
                 ),
               ],
+            ),
+          ),
+
+          // Navbar Style 3-way Material You segmented selector
+          Padding(
+            padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
+            child: Text(
+              _s("navbar_style").toUpperCase(),
+              style: TextStyle(
+                fontSize: 12.0,
+                fontWeight: FontWeight.w600,
+                color: AppColors.of(context).text.withValues(alpha: 0.45),
+              ),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.only(bottom: 14.0),
+            padding: const EdgeInsets.all(4.0),
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(20.0),
+            ),
+            child: Row(
+              children: styleOptions.map((opt) {
+                final selected = settings.navbarStyle == opt.key;
+                return Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => settings.update(navbarStyle: opt.key),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 220),
+                      curve: Curves.easeOutCubic,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6.0, vertical: 10.0),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? colorScheme.secondaryContainer
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16.0),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            opt.icon,
+                            size: 19.0,
+                            color: selected
+                                ? colorScheme.onSecondaryContainer
+                                : colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(height: 4.0),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              opt.label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 12.0,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: selected
+                                    ? colorScheme.onSecondaryContainer
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
             ),
           ),
 

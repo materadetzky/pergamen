@@ -77,6 +77,8 @@ const settingsDB = DatabaseStruct("settings", {
   "adaptive_seed_color": int,
   // navbar item order (JSON-encoded list of page names)
   "navbar_order": String,
+  // navbar style ('floating' | 'docked' | 'top_left')
+  "navbar_style": String,
   // home dashboard widget layout (JSON-encoded list)
   "home_layout": String,
 });
