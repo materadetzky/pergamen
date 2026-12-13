@@ -183,176 +183,150 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
     }
 
     setGreeting();
+    final colorScheme = Theme.of(context).colorScheme;
+    final String activeFont =
+        settings.fontFamily.isNotEmpty ? settings.fontFamily : 'Figtree';
+
+    TextStyle cleanStyle(TextStyle base) {
+      try {
+        return GoogleFonts.getFont(activeFont, textStyle: base);
+      } catch (_) {
+        return base;
+      }
+    }
+
+    final String localeCode = I18n.of(context).locale.languageCode;
+    final String formattedDate =
+        DateFormat('EEEE, MMM d.', localeCode).format(DateTime.now()).capital();
+
     return Scaffold(
       body: Stack(
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 12.0),
-            child: NestedScrollView(
-                physics: const BouncingScrollPhysics(
-                    parent: AlwaysScrollableScrollPhysics()),
-                headerSliverBuilder: (context, _) => [
-                      AnimatedBuilder(
-                        animation: _liveCardAnimation,
-                        builder: (context, child) {
-                          final colorScheme = Theme.of(context).colorScheme;
-                          final Color greetingColor = colorScheme.onSurface;
-                          final Color dateColor = colorScheme.onSurfaceVariant;
-                          final String activeFont =
-                              settings.fontFamily.isNotEmpty
-                                  ? settings.fontFamily
-                                  : 'Figtree';
-
-                          TextStyle cleanStyle(TextStyle base) {
-                            try {
-                              return GoogleFonts.getFont(activeFont,
-                                  textStyle: base);
-                            } catch (_) {
-                              return base;
-                            }
-                          }
-
-                          final paddingTop =
-                              MediaQuery.of(context).padding.top;
-                          final double cardContentHeight =
-                              _liveCard.currentState == LiveCardState.morning
-                                  ? 284.0
-                                  : (_liveCard.currentState ==
-                                          LiveCardState.duringLesson
-                                      ? (_liveCard.currentLesson?.description
-                                                  .isNotEmpty ==
-                                              true
-                                          ? 314.0
-                                          : 290.0)
-                                      : (_liveCard.currentState ==
-                                              LiveCardState.duringBreak
-                                          ? 290.0
-                                          : (_liveCard.currentState ==
-                                                  LiveCardState.summary
-                                              ? 282.0
-                                              : 200.0)));
-
-                          final String localeCode =
-                              I18n.of(context).locale.languageCode;
-                          final String formattedDate =
-                              DateFormat('EEEE, MMM d.', localeCode)
-                                  .format(DateTime.now())
-                                  .capital();
-
-                          return SliverAppBar(
-                            automaticallyImplyLeading: false,
-                            backgroundColor:
-                                Theme.of(context).scaffoldBackgroundColor,
-                            surfaceTintColor: Colors.transparent,
-                            scrolledUnderElevation: 0.0,
-                            shape: const RoundedRectangleBorder(),
-                            centerTitle: false,
-                            titleSpacing: 0.0,
-                            toolbarHeight: 64.0,
-                            // Clean Material You Greeting & Date
-                            title: Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 24.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      greeting,
-                                      maxLines: 1,
-                                      textAlign: TextAlign.start,
-                                      style: cleanStyle(
-                                        TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 28.0,
-                                          letterSpacing: -0.5,
-                                          height: 1.15,
-                                          color: greetingColor,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2.0),
-                                  Text(
-                                    formattedDate,
-                                    textAlign: TextAlign.start,
-                                    style: cleanStyle(
-                                      TextStyle(
-                                        fontSize: 14.0,
-                                        fontWeight: FontWeight.w600,
-                                        letterSpacing: 0.1,
-                                        color: dateColor,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-
-                            expandedHeight: paddingTop +
-                                (_liveCardAnimation.value * cardContentHeight),
-
-                            // Live Card
-                            flexibleSpace: FlexibleSpaceBar(
-                              collapseMode: CollapseMode.parallax,
-                              background: Container(
-                                color:
-                                    Theme.of(context).scaffoldBackgroundColor,
-                                child: Padding(
-                                  padding: EdgeInsets.only(
-                                    left: 24.0,
-                                    right: 24.0,
-                                    top: paddingTop + 72.0,
-                                    bottom: 66.0,
-                                  ),
-                                  child: Transform.scale(
-                                    scale: _liveCardAnimation.value,
-                                    child: Opacity(
-                                      opacity: _liveCardAnimation.value,
-                                      child: const LiveCard(),
-                                    ),
+          Column(
+            children: [
+              // ─── Accent Top Header (matches Grades & Timetable) ─────────
+              Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: colorScheme.primaryContainer,
+                  borderRadius: const BorderRadius.vertical(
+                    bottom: Radius.circular(28.0),
+                  ),
+                ),
+                child: SafeArea(
+                  bottom: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding:
+                            const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 4.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                greeting,
+                                maxLines: 1,
+                                textAlign: TextAlign.start,
+                                style: cleanStyle(
+                                  TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 28.0,
+                                    letterSpacing: -0.5,
+                                    height: 1.15,
+                                    color: colorScheme.onPrimaryContainer,
                                   ),
                                 ),
                               ),
                             ),
-                            shadowColor: Colors.black,
-                            bottom: _HomeCategoryBar(
-                              tabController: _tabController,
-                              onTap: (i) {
-                                performHapticFeedback(settings.vibrate);
-                                int selectedPage =
-                                    _pageController.page!.round();
-
-                                if (i == selectedPage) return;
-                                if (_pageController.page?.roundToDouble() !=
-                                    _pageController.page) {
-                                  _pageController.animateToPage(i,
-                                      curve: Curves.easeIn,
-                                      duration: kTabScrollDuration);
-                                  return;
-                                }
-
-                                setState(() {
-                                  _pageController.jumpToPage(i);
-                                  String currentList = listOrder[selectedPage];
-                                  listOrder[selectedPage] = listOrder[i];
-                                  listOrder[i] = currentList;
-                                });
-                              },
+                            const SizedBox(height: 2.0),
+                            Text(
+                              formattedDate,
+                              textAlign: TextAlign.start,
+                              style: cleanStyle(
+                                TextStyle(
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.1,
+                                  color: colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.65),
+                                ),
+                              ),
                             ),
-                            pinned: true,
-                            floating: false,
-                            snap: false,
-                          );
+                          ],
+                        ),
+                      ),
+                      _HomeCategoryBar(
+                        tabController: _tabController,
+                        onTap: (i) {
+                          performHapticFeedback(settings.vibrate);
+                          int selectedPage = _pageController.page!.round();
+
+                          if (i == selectedPage) return;
+                          if (_pageController.page?.roundToDouble() !=
+                              _pageController.page) {
+                            _pageController.animateToPage(i,
+                                curve: Curves.easeIn,
+                                duration: kTabScrollDuration);
+                            return;
+                          }
+
+                          setState(() {
+                            _pageController.jumpToPage(i);
+                            String currentList = listOrder[selectedPage];
+                            listOrder[selectedPage] = listOrder[i];
+                            listOrder[i] = currentList;
+                          });
                         },
                       ),
                     ],
-                body: Padding(
-                  padding: const EdgeInsets.only(top: 4.0),
-                  child: NotificationListener<ScrollNotification>(
+                  ),
+                ),
+              ),
+
+              // ─── Scrollable LiveCard & Feed ─────────────────────────────
+              Expanded(
+                child: NestedScrollView(
+                  physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics()),
+                  headerSliverBuilder: (context, _) => [
+                    AnimatedBuilder(
+                      animation: _liveCardAnimation,
+                      builder: (context, child) {
+                        final animValue =
+                            _liveCardAnimation.value.clamp(0.0, 1.0);
+                        if (animValue <= 0.001) {
+                          return const SliverToBoxAdapter(
+                              child: SizedBox.shrink());
+                        }
+                        return SliverToBoxAdapter(
+                          child: ClipRect(
+                            child: Align(
+                              alignment: Alignment.topCenter,
+                              heightFactor: animValue,
+                              child: Opacity(
+                                opacity: animValue,
+                                child: Transform.scale(
+                                  scale: 0.94 + (0.06 * animValue),
+                                  child: const Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                        24.0, 14.0, 24.0, 4.0),
+                                    child: LiveCard(),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ],
+                  body: NotificationListener<ScrollNotification>(
                     onNotification: (notification) {
                       // from flutter source
                       if (notification is ScrollUpdateNotification &&
@@ -392,7 +366,7 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                           updateProvider.available)
                                         Padding(
                                           padding: const EdgeInsets.fromLTRB(
-                                              24.0, 4.0, 24.0, 4.0),
+                                              24.0, 8.0, 24.0, 4.0),
                                           child: UpdateTile(
                                             updateProvider.releases.first,
                                             padding: EdgeInsets.zero,
@@ -425,6 +399,7 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                                                 parent:
                                                     AlwaysScrollableScrollPhysics()),
                                             padding: EdgeInsets.only(
+                                              top: 8.0,
                                               left: 24.0,
                                               right: 24.0,
                                               bottom: MediaQuery.of(context)
@@ -452,7 +427,9 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           .applyTo(const BouncingScrollPhysics()),
                     ),
                   ),
-                )),
+                ),
+              ),
+            ],
           ),
 
           // confetti 🎊
@@ -520,7 +497,7 @@ class _HomeCategoryBar extends StatelessWidget implements PreferredSizeWidget {
   final void Function(int) onTap;
 
   @override
-  Size get preferredSize => const Size.fromHeight(58.0);
+  Size get preferredSize => const Size.fromHeight(64.0);
 
   static const _icons = <IconData>[
     Icons.apps_rounded,
@@ -559,9 +536,8 @@ class _HomeCategoryBar extends StatelessWidget implements PreferredSizeWidget {
         final colorScheme = Theme.of(context).colorScheme;
 
         return Container(
-          color: Theme.of(context).scaffoldBackgroundColor,
           height: preferredSize.height,
-          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 5.0),
+          padding: const EdgeInsets.fromLTRB(12.0, 6.0, 12.0, 12.0),
           child: Row(
             children: List.generate(5, (i) {
               final isSelected = i == selected;
@@ -577,20 +553,20 @@ class _HomeCategoryBar extends StatelessWidget implements PreferredSizeWidget {
                         horizontal: 4.0, vertical: 4.0),
                     decoration: BoxDecoration(
                       color: isSelected
-                          ? colorScheme.secondaryContainer
+                          ? colorScheme.secondary.withValues(alpha: 0.15)
                           : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18.0),
+                      borderRadius: BorderRadius.circular(14.0),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           _icons[i],
-                          size: 20.0,
+                          size: 19.5,
                           color: isSelected
-                              ? colorScheme.onSecondaryContainer
-                              : colorScheme.onSurfaceVariant
-                                  .withValues(alpha: 0.75),
+                              ? colorScheme.secondary
+                              : colorScheme.onPrimaryContainer
+                                  .withValues(alpha: 0.65),
                         ),
                         const SizedBox(height: 2.5),
                         Padding(
@@ -608,9 +584,9 @@ class _HomeCategoryBar extends StatelessWidget implements PreferredSizeWidget {
                                       : FontWeight.w600,
                                   letterSpacing: -0.1,
                                   color: isSelected
-                                      ? colorScheme.onSecondaryContainer
-                                      : colorScheme.onSurfaceVariant
-                                          .withValues(alpha: 0.75),
+                                      ? colorScheme.secondary
+                                      : colorScheme.onPrimaryContainer
+                                          .withValues(alpha: 0.65),
                                 ),
                               ),
                             ),

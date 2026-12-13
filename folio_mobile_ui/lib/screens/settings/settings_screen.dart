@@ -1038,7 +1038,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.21",
+                                  "Pergamen v1.2.22",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!

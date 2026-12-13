@@ -2,7 +2,6 @@
 
 import 'dart:async';
 
-import 'package:animations/animations.dart';
 import 'package:flutter/services.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio/helpers/subject.dart';
@@ -645,17 +644,13 @@ class LiveCardStateA extends State<LiveCard> {
         child = const SizedBox.shrink();
     }
 
-    return PageTransitionSwitcher(
-      transitionBuilder: (
-        Widget child,
-        Animation<double> primaryAnimation,
-        Animation<double> secondaryAnimation,
-      ) {
-        return SharedAxisTransition(
-          animation: primaryAnimation,
-          secondaryAnimation: secondaryAnimation,
-          transitionType: SharedAxisTransitionType.horizontal,
-          fillColor: Theme.of(context).scaffoldBackgroundColor,
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 280),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (Widget child, Animation<double> animation) {
+        return FadeTransition(
+          opacity: animation,
           child: child,
         );
       },

@@ -1,9 +1,9 @@
 {
-  "id": "update_v1_2_21",
+  "id": "update_v1_2_22",
   "enabled": true,
   "title": "🎉 Új Pergamen verzió elérhető!",
-  "message": "Megjelent a Pergamen v1.2.21!\n\n• Teljesen egységesített, letisztult Material You Beállítások (Settings) menü kategóriánként csoportosított kártyákkal\n• Megújult Kezdőlap (Home) és ikonos Navigációs sáv\n• Hibajavítások és teljesítményoptimalizálás",
-  "tag": "v1.2.21",
+  "message": "Megjelent a Pergamen v1.2.22!\n\n• Egységesített felső Material You fejléc a Kezdőlapon (a Jegyek és Órarend fülekkel összhangban)\n• Egységesített Beállítások menü és ikonos Navigációs sáv\n• Hibajavítások és teljesítményoptimalizálás",
+  "tag": "v1.2.22",
   "platform": "all",
   "force_update": false,
   "buttons": [
