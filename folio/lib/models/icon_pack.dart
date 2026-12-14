@@ -1,1 +1,8 @@
-enum IconPack { material, cupertino }
+enum IconPack {
+  material,
+  rounded,
+  cupertino,
+  playful,
+  minimal,
+  academic,
+}

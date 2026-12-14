@@ -146,6 +146,21 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
         label: _s('navbar_style_top_left'),
         icon: Icons.smart_button_rounded,
       ),
+      (
+        key: 'fab_menu',
+        label: _s('navbar_style_fab_menu'),
+        icon: Icons.add_circle_outline_rounded,
+      ),
+      (
+        key: 'connected',
+        label: _s('navbar_style_connected'),
+        icon: Icons.view_week_rounded,
+      ),
+      (
+        key: 'morphing',
+        label: _s('navbar_style_morphing'),
+        icon: Icons.auto_awesome_mosaic_rounded,
+      ),
     ];
 
     return Padding(
@@ -194,7 +209,7 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
             ),
           ),
 
-          // Navbar Style 3-way Material You segmented selector
+          // Navbar Style 6-way Material You 3x2 grid selector
           Padding(
             padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
             child: Text(
@@ -208,62 +223,72 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
           ),
           Container(
             margin: const EdgeInsets.only(bottom: 14.0),
-            padding: const EdgeInsets.all(4.0),
+            padding: const EdgeInsets.all(6.0),
             decoration: BoxDecoration(
               color: colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(20.0),
+              borderRadius: BorderRadius.circular(22.0),
             ),
-            child: Row(
-              children: styleOptions.map((opt) {
-                final selected = settings.navbarStyle == opt.key;
-                return Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => settings.update(navbarStyle: opt.key),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6.0, vertical: 10.0),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? colorScheme.secondaryContainer
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16.0),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            opt.icon,
-                            size: 19.0,
-                            color: selected
-                                ? colorScheme.onSecondaryContainer
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 4.0),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              opt.label,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 12.0,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: selected
-                                    ? colorScheme.onSecondaryContainer
-                                    : colorScheme.onSurfaceVariant,
-                              ),
+            child: Column(
+              children: [
+                for (int row = 0; row < 2; row++) ...[
+                  if (row > 0) const SizedBox(height: 4.0),
+                  Row(
+                    children: styleOptions
+                        .sublist(row * 3, (row + 1) * 3)
+                        .map((opt) {
+                      final selected = settings.navbarStyle == opt.key;
+                      return Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => settings.update(navbarStyle: opt.key),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            margin: const EdgeInsets.symmetric(horizontal: 2.0),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6.0, vertical: 9.0),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? colorScheme.secondaryContainer
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(16.0),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  opt.icon,
+                                  size: 19.0,
+                                  color: selected
+                                      ? colorScheme.onSecondaryContainer
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(height: 4.0),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    opt.label,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: selected
+                                          ? colorScheme.onSecondaryContainer
+                                          : colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                      );
+                    }).toList(),
                   ),
-                );
-              }).toList(),
+                ],
+              ],
             ),
           ),
 

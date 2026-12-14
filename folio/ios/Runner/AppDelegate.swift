@@ -5,6 +5,7 @@ import ActivityKit
 #endif
 import Flutter
 import Security
+import UserNotifications
 import WebKit
 
 func writePergamenLog(_ message: String) {
@@ -130,6 +131,42 @@ func setupCrashHandler() {
                 } else if call.method == "getCurrentIcon" {
                     DispatchQueue.main.async {
                         result(UIApplication.shared.alternateIconName ?? "default")
+                    }
+                } else {
+                    result(FlutterMethodNotImplemented)
+                }
+            })
+
+            let localNotifChannel = FlutterMethodChannel(
+                name: "app.pergamen.students/local_notifications",
+                binaryMessenger: controller.binaryMessenger
+            )
+            localNotifChannel.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+                let center = UNUserNotificationCenter.current()
+                if call.method == "requestPermission" {
+                    center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
+                        DispatchQueue.main.async { result(granted) }
+                    }
+                } else if call.method == "hasPermission" {
+                    center.getNotificationSettings { settings in
+                        let ok = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+                        DispatchQueue.main.async { result(ok) }
+                    }
+                } else if call.method == "show" {
+                    guard let args = call.arguments as? [String: Any] else {
+                        result(false)
+                        return
+                    }
+                    let id = String(args["id"] as? Int ?? Int.random(in: 1000...99999))
+                    let title = args["title"] as? String ?? "Pergamen"
+                    let body = args["body"] as? String ?? ""
+                    let content = UNMutableNotificationContent()
+                    content.title = title
+                    content.body = body
+                    content.sound = .default
+                    let req = UNNotificationRequest(identifier: "pergamen_\(id)", content: content, trigger: nil)
+                    center.add(req) { _ in
+                        DispatchQueue.main.async { result(true) }
                     }
                 } else {
                     result(FlutterMethodNotImplemented)

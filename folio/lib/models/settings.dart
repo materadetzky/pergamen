@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/models/config.dart';
+import 'package:folio/models/custom_timetable.dart';
 import 'package:folio/models/home_layout.dart';
 import 'package:folio/models/icon_pack.dart';
 import 'package:folio/theme/colors/accent.dart';
@@ -131,8 +132,17 @@ class SettingsProvider extends ChangeNotifier {
   int _adaptiveSeedColor;
   // navbar order (JSON-encoded list of page names)
   String _navbarOrder;
-  // navbar style ('floating' | 'docked' | 'top_left')
+  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing')
   String _navbarStyle;
+  // surprise grade opening animation style
+  String _surpriseGradeStyle;
+  // shizuku auto-update scheduling
+  bool _shizukuAutoUpdate;
+  int _shizukuStartHour;
+  int _shizukuEndHour;
+  // BETA custom manual timetable
+  bool _customTimetableEnabled;
+  String _customTimetableJson;
   // home layout (JSON-encoded list of HomeWidgetItem)
   String _homeLayout;
 
@@ -224,6 +234,12 @@ class SettingsProvider extends ChangeNotifier {
     int adaptiveSeedColor = 0,
     String navbarOrder = '["home","grades","timetable"]',
     String navbarStyle = 'floating',
+    String surpriseGradeStyle = 'backpack',
+    bool shizukuAutoUpdate = false,
+    int shizukuStartHour = 2,
+    int shizukuEndHour = 6,
+    bool customTimetableEnabled = false,
+    String customTimetableJson = '{}',
     String homeLayout = '',
   })  : _database = database,
         _language = language,
@@ -312,6 +328,12 @@ class SettingsProvider extends ChangeNotifier {
         _adaptiveSeedColor = adaptiveSeedColor,
         _navbarOrder = navbarOrder,
         _navbarStyle = navbarStyle,
+        _surpriseGradeStyle = surpriseGradeStyle,
+        _shizukuAutoUpdate = shizukuAutoUpdate,
+        _shizukuStartHour = shizukuStartHour,
+        _shizukuEndHour = shizukuEndHour,
+        _customTimetableEnabled = customTimetableEnabled,
+        _customTimetableJson = customTimetableJson,
         _homeLayout = homeLayout;
 
   factory SettingsProvider.fromMap(Map map,
@@ -361,8 +383,10 @@ class SettingsProvider extends ChangeNotifier {
       bellDelayEnabled: map["bell_delay_enabled"] == 1,
       bellDelay: map["bell_delay"],
       gradeOpeningFun: map["grade_opening_fun"] == 1,
-      iconPack: Map.fromEntries(
-          IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]]!,
+      iconPack: IconPack.values.firstWhere(
+        (e) => e.name == map["icon_pack"],
+        orElse: () => IconPack.material,
+      ),
       customAccentColor: Color(map["custom_accent_color"]),
       customBackgroundColor: Color(map["custom_background_color"]),
       customHighlightColor: Color(map["custom_highlight_color"]),
@@ -421,6 +445,12 @@ class SettingsProvider extends ChangeNotifier {
       adaptiveSeedColor: map['adaptive_seed_color'] ?? 0,
       navbarOrder: map['navbar_order'] ?? '["home","grades","timetable"]',
       navbarStyle: map['navbar_style'] ?? 'floating',
+      surpriseGradeStyle: map['surprise_grade_style'] ?? 'backpack',
+      shizukuAutoUpdate: (map['shizuku_auto_update'] ?? 0) == 1,
+      shizukuStartHour: map['shizuku_start_hour'] ?? 2,
+      shizukuEndHour: map['shizuku_end_hour'] ?? 6,
+      customTimetableEnabled: (map['custom_timetable_enabled'] ?? 0) == 1,
+      customTimetableJson: map['custom_timetable_json'] ?? '{}',
       homeLayout: map['home_layout'] ?? '',
     );
   }
@@ -516,6 +546,12 @@ class SettingsProvider extends ChangeNotifier {
       "adaptive_seed_color": _adaptiveSeedColor,
       "navbar_order": _navbarOrder,
       "navbar_style": _navbarStyle,
+      "surprise_grade_style": _surpriseGradeStyle,
+      "shizuku_auto_update": _shizukuAutoUpdate ? 1 : 0,
+      "shizuku_start_hour": _shizukuStartHour,
+      "shizuku_end_hour": _shizukuEndHour,
+      "custom_timetable_enabled": _customTimetableEnabled ? 1 : 0,
+      "custom_timetable_json": _customTimetableJson,
       "home_layout": _homeLayout,
     };
   }
@@ -710,10 +746,26 @@ class SettingsProvider extends ChangeNotifier {
     }
   }
 
+  static const validNavbarStyles = <String>{
+    'floating',
+    'docked',
+    'top_left',
+    'fab_menu',
+    'connected',
+    'morphing',
+  };
+
   String get navbarStyle =>
-      (_navbarStyle == 'docked' || _navbarStyle == 'top_left')
-          ? _navbarStyle
-          : 'floating';
+      validNavbarStyles.contains(_navbarStyle) ? _navbarStyle : 'floating';
+
+  String get surpriseGradeStyle => _surpriseGradeStyle;
+  bool get shizukuAutoUpdate => _shizukuAutoUpdate;
+  int get shizukuStartHour => _shizukuStartHour;
+  int get shizukuEndHour => _shizukuEndHour;
+  bool get customTimetableEnabled => _customTimetableEnabled;
+  String get customTimetableJson => _customTimetableJson;
+  CustomTimetableData get customTimetable =>
+      CustomTimetableData.fromJsonString(_customTimetableJson);
 
   HomeLayout get homeLayout => HomeLayout.fromJson(_homeLayout);
 
@@ -801,6 +853,12 @@ class SettingsProvider extends ChangeNotifier {
     int? adaptiveSeedColor,
     String? navbarOrder,
     String? navbarStyle,
+    String? surpriseGradeStyle,
+    bool? shizukuAutoUpdate,
+    int? shizukuStartHour,
+    int? shizukuEndHour,
+    bool? customTimetableEnabled,
+    String? customTimetableJson,
     String? homeLayoutJson,
   }) async {
     if (language != null && language != _language) _language = language;
@@ -1062,6 +1120,27 @@ class SettingsProvider extends ChangeNotifier {
     if (navbarStyle != null && navbarStyle != _navbarStyle) {
       _navbarStyle = navbarStyle;
     }
+    if (surpriseGradeStyle != null &&
+        surpriseGradeStyle != _surpriseGradeStyle) {
+      _surpriseGradeStyle = surpriseGradeStyle;
+    }
+    if (shizukuAutoUpdate != null && shizukuAutoUpdate != _shizukuAutoUpdate) {
+      _shizukuAutoUpdate = shizukuAutoUpdate;
+    }
+    if (shizukuStartHour != null && shizukuStartHour != _shizukuStartHour) {
+      _shizukuStartHour = shizukuStartHour;
+    }
+    if (shizukuEndHour != null && shizukuEndHour != _shizukuEndHour) {
+      _shizukuEndHour = shizukuEndHour;
+    }
+    if (customTimetableEnabled != null &&
+        customTimetableEnabled != _customTimetableEnabled) {
+      _customTimetableEnabled = customTimetableEnabled;
+    }
+    if (customTimetableJson != null &&
+        customTimetableJson != _customTimetableJson) {
+      _customTimetableJson = customTimetableJson;
+    }
     if (homeLayoutJson != null && homeLayoutJson != _homeLayout) {
       _homeLayout = homeLayoutJson;
     }
@@ -1118,8 +1197,10 @@ class SettingsProvider extends ChangeNotifier {
       bellDelayEnabled: map["bell_delay_enabled"] == 1,
       bellDelay: map["bell_delay"],
       gradeOpeningFun: map["grade_opening_fun"] == 1,
-      iconPack: Map.fromEntries(
-          IconPack.values.map((e) => MapEntry(e.name, e)))[map["icon_pack"]]!,
+      iconPack: IconPack.values.firstWhere(
+        (e) => e.name == map["icon_pack"],
+        orElse: () => IconPack.material,
+      ),
       customAccentColor:
           Color(map["custom_accent_color"] ?? _customAccentColor.value),
       customBackgroundColor:
@@ -1174,6 +1255,16 @@ class SettingsProvider extends ChangeNotifier {
       qTimetableSubTiles: map['q_timetable_sub_tiles'] == 1,
       qSubjectsSubTiles: map['q_subjects_sub_tiles'] == 1,
       navbarStyle: map['navbar_style'],
+      surpriseGradeStyle: map['surprise_grade_style'],
+      shizukuAutoUpdate: map['shizuku_auto_update'] == null
+          ? null
+          : map['shizuku_auto_update'] == 1,
+      shizukuStartHour: map['shizuku_start_hour'],
+      shizukuEndHour: map['shizuku_end_hour'],
+      customTimetableEnabled: map['custom_timetable_enabled'] == null
+          ? null
+          : map['custom_timetable_enabled'] == 1,
+      customTimetableJson: map['custom_timetable_json'],
     );
   }
 

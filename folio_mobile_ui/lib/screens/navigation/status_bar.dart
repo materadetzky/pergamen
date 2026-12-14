@@ -49,7 +49,8 @@ class StatusBarState extends State<StatusBar> {
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
       height: visible ? 40.0 : 0.0,
-      margin: const EdgeInsets.fromLTRB(20.0, 0, 20.0, 4.0),
+      margin:
+          visible ? const EdgeInsets.fromLTRB(20.0, 0, 20.0, 6.0) : EdgeInsets.zero,
       child: visible
           ? Container(
               decoration: BoxDecoration(

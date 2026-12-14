@@ -3,6 +3,10 @@
 -keep class com.pauldemarco.flutter_blue.** { *; }
 -keep class com.mr.flutter.plugin.filepicker.** { *; }
 -keep class com.shockwave.**
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-dontwarn rikka.shizuku.**
+-dontwarn moe.shizuku.**
 
 -dontwarn com.stripe.android.pushProvisioning.PushProvisioningActivity$g
 -dontwarn com.stripe.android.pushProvisioning.PushProvisioningActivityStarter$Args

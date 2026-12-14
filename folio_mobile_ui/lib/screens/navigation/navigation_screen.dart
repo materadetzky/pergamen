@@ -1,9 +1,13 @@
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter_svg/svg.dart';
+import 'package:folio/api/providers/database_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
+import 'package:folio/helpers/notification_helper.dart';
 import 'package:folio/helpers/quick_actions.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/local_notification_service.dart';
+import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/observer.dart';
 import 'package:folio/utils/navigation_service.dart';
 import 'package:folio/utils/service_locator.dart';
@@ -12,6 +16,7 @@ import 'package:folio_kreta_api/client/client.dart';
 import 'package:folio_kreta_api/providers/grade_provider.dart';
 import 'package:folio_mobile_ui/common/profile_image/profile_image.dart';
 import 'package:folio_mobile_ui/common/system_chrome.dart';
+import 'package:folio_mobile_ui/screens/navigation/fab_nav_menu.dart';
 import 'package:folio_mobile_ui/screens/navigation/more_menu.dart';
 import 'package:folio_mobile_ui/screens/navigation/nabar.dart';
 import 'package:folio_mobile_ui/screens/navigation/navbar_item.dart';
@@ -45,6 +50,8 @@ class NavigationScreen extends StatefulWidget {
 
 class NavigationScreenState extends State<NavigationScreen>
     with WidgetsBindingObserver {
+  static bool _autoUpdateShownThisSession = false;
+
   late NavigationRoute selected;
   List<String> initializers = [];
   final _navigatorState = locator<NavigationService>().navigatorKey;
@@ -137,15 +144,40 @@ class NavigationScreenState extends State<NavigationScreen>
     goalProvider = Provider.of<GoalProvider>(context, listen: false);
     goalProvider.fetchDone(gradeProvider: gradeProvicer);
 
-    // get releases
+    // get releases (single auto-update system — only prompt once per session)
     updateProvider = Provider.of<UpdateProvider>(context, listen: false);
     updateProvider.fetch().then((_) {
-      if (updateProvider.available && mounted) {
+      if (updateProvider.available &&
+          mounted &&
+          !_autoUpdateShownThisSession) {
+        _autoUpdateShownThisSession = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          UpdateDialog.show(context, updateProvider.releases.first);
+          if (mounted) {
+            UpdateDialog.show(context, updateProvider.releases.first);
+          }
         });
       }
     });
+
+    // Ensure notification permission & KRÉTA push subscription are initialized
+    final currentUser =
+        Provider.of<UserProvider>(context, listen: false).user;
+    final db = Provider.of<DatabaseProvider>(context, listen: false);
+    if (settings.notificationsEnabled) {
+      LocalNotificationService.requestPermission();
+      if (currentUser != null) {
+        NotificationHelper.initialize(currentUser, db);
+      }
+    }
+
+    // Sync Shizuku background auto-update schedule on Android if enabled
+    if (Platform.isAndroid && settings.shizukuAutoUpdate) {
+      ShizukuService.syncSchedule(
+        enabled: settings.shizukuAutoUpdate,
+        startHour: settings.shizukuStartHour,
+        endHour: settings.shizukuEndHour,
+      );
+    }
 
     // initial sync
     syncAll(context);
@@ -159,7 +191,7 @@ class NavigationScreenState extends State<NavigationScreen>
       });
     }
 
-    // Check for remote popup announcements / update prompts
+    // Check for non-update remote popup announcements
     RemotePopupService.checkForPopup(context);
   }
 
@@ -221,6 +253,43 @@ class NavigationScreenState extends State<NavigationScreen>
     // SvgTheme navIcTheme =
     //     SvgTheme(currentColor: Theme.of(context).colorScheme.primary);
 
+    final String navStyle = settings.navbarStyle;
+    final bool hasFloatingBottomBar = navStyle == 'floating' ||
+        navStyle == 'connected' ||
+        navStyle == 'morphing';
+    final bool isDocked = navStyle == 'docked';
+
+    final List<NavItem> navItems = [
+      ...navbarOrder.map((page) => _buildNavItem(
+            context,
+            page: page,
+            navFirstName: navFirstName,
+            navUpdateProvider: navUpdateProvider,
+            user: user,
+          )),
+      NavItem(
+        title: "more".i18n,
+        icon: ProfileImage(
+          name: navFirstName,
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
+          badge: navUpdateProvider.available,
+          role: user.role,
+          profilePictureString: user.picture,
+          gradeStreak: (user.gradeStreak ?? 0) > 1,
+          radius: 13.5,
+        ),
+        activeIcon: ProfileImage(
+          name: navFirstName,
+          backgroundColor: Theme.of(context).colorScheme.tertiary,
+          badge: navUpdateProvider.available,
+          role: user.role,
+          profilePictureString: user.picture,
+          gradeStreak: (user.gradeStreak ?? 0) > 1,
+          radius: 13.5,
+        ),
+      ),
+    ];
+
     return WillPopScope(
       onWillPop: () async {
         if (_navigatorState.currentState?.canPop() ?? false) {
@@ -236,7 +305,7 @@ class NavigationScreenState extends State<NavigationScreen>
         return false;
       },
       child: Scaffold(
-        extendBody: settings.navbarStyle == 'floating',
+        extendBody: hasFloatingBottomBar || navStyle == 'fab_menu',
         body: Stack(
           alignment: Alignment.bottomCenter,
           children: [
@@ -245,53 +314,44 @@ class NavigationScreenState extends State<NavigationScreen>
               initialRoute: selected.name,
               onGenerateRoute: (settings) => navigationRouteHandler(settings),
             ),
-          ],
-        ),
-        bottomNavigationBar: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Status bar
-            const StatusBar(),
-
-            // Bottom Navigation Bar (hidden when Top-Left M3 Pill mode is active)
-            if (settings.navbarStyle != 'top_left')
-              Navbar(
-                selectedIndex: selected.index,
-                onSelected: onPageSelected,
-                docked: settings.navbarStyle == 'docked',
-                items: [
-                  ...navbarOrder.map((page) => _buildNavItem(
-                        context,
-                        page: page,
-                        navFirstName: navFirstName,
-                        navUpdateProvider: navUpdateProvider,
-                        user: user,
-                      )),
-                  NavItem(
-                    title: "more".i18n,
-                    icon: ProfileImage(
-                      name: navFirstName,
-                      backgroundColor: Theme.of(context).colorScheme.tertiary,
-                      badge: navUpdateProvider.available,
-                      role: user.role,
-                      profilePictureString: user.picture,
-                      gradeStreak: (user.gradeStreak ?? 0) > 1,
-                      radius: 13.5,
-                    ),
-                    activeIcon: ProfileImage(
-                      name: navFirstName,
-                      backgroundColor: Theme.of(context).colorScheme.tertiary,
-                      badge: navUpdateProvider.available,
-                      role: user.role,
-                      profilePictureString: user.picture,
-                      gradeStreak: (user.gradeStreak ?? 0) > 1,
-                      radius: 13.5,
-                    ),
-                  ),
-                ],
+            if (!hasFloatingBottomBar)
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 8.0,
+                child: StatusBar(),
+              ),
+            if (navStyle == 'fab_menu')
+              Positioned.fill(
+                child: FabNavMenu(
+                  selectedIndex: selected.index,
+                  onSelected: onPageSelected,
+                  items: navItems,
+                ),
               ),
           ],
         ),
+        bottomNavigationBar: isDocked
+            ? Navbar(
+                selectedIndex: selected.index,
+                onSelected: onPageSelected,
+                style: 'docked',
+                items: navItems,
+              )
+            : (hasFloatingBottomBar
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const StatusBar(),
+                      Navbar(
+                        selectedIndex: selected.index,
+                        onSelected: onPageSelected,
+                        style: navStyle,
+                        items: navItems,
+                      ),
+                    ],
+                  )
+                : null),
       ),
     );
   }

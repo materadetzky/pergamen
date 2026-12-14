@@ -30,7 +30,10 @@ import 'package:folio/api/providers/liveactivity/platform_channel.dart';
 import 'package:folio/helpers/android_live_activity_helper.dart';
 import 'package:folio/api/providers/live_card_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
+import 'package:folio/models/icon_pack.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/local_notification_service.dart';
+import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/colors/colors.dart';
 import 'package:folio/theme/observer.dart';
 import 'package:folio/utils/format.dart';
@@ -42,7 +45,9 @@ import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio_mobile_ui/common/action_button.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:folio_mobile_ui/common/splitted_panel/splitted_panel.dart';
+import 'package:folio_mobile_ui/common/widgets/grade/surprise_grade.dart';
 import 'package:folio_mobile_ui/common/widgets/update/update_viewable.dart';
+import 'package:folio_mobile_ui/screens/settings/custom_timetable_editor_screen.dart';
 import 'package:folio_mobile_ui/screens/settings/live_activity_consent_dialog.dart';
 import 'package:folio_mobile_ui/screens/settings/navbar_order_screen.dart';
 import 'package:folio_mobile_ui/screens/settings/app_icon_screen.dart';
@@ -115,8 +120,115 @@ class SettingsScreenState extends State<SettingsScreen>
 
   double? _tempRounding;
   double? _tempCountdownMinutes;
+  ShizukuStatus _shizukuStatus = const ShizukuStatus();
 
   late List<Grade> _editedSubjects;
+
+  Future<void> _refreshShizukuStatus() async {
+    if (!Platform.isAndroid) return;
+    final st = await ShizukuService.getStatus();
+    if (mounted) setState(() => _shizukuStatus = st);
+  }
+
+  Future<void> _enableCustomTimetableWithWarning(
+      {bool openEditorAfter = false}) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.amber),
+            SizedBox(width: 10.0),
+            Expanded(child: Text("Egyéni órarend (BETA)")),
+          ],
+        ),
+        content: const Text(
+          "Az egyéni órarendben kézzel felvett tanórák és szünetek kizárólag az Órarend fülön jelennek meg!\n\n"
+          "Ez a beállítás NEM érvényesül a Jegyeknél, Hiányzásoknál, Számonkéréseknél vagy bármely más KRÉTA szekcióban.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text("cancel".i18n),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text("understand".i18n),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await settings.update(customTimetableEnabled: true);
+      setState(() {});
+      if (openEditorAfter && mounted) {
+        Navigator.of(context, rootNavigator: true).push(
+          CupertinoPageRoute(
+            builder: (_) => const CustomTimetableEditorScreen(),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<int?> _pickHourDialog(BuildContext context,
+      {required String title, required int currentHour}) {
+    return showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
+      ),
+      builder: (ctx) {
+        final cs = Theme.of(ctx).colorScheme;
+        return SafeArea(
+          child: SizedBox(
+            height: 340.0,
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 8.0),
+                  child: Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 17.0,
+                      fontWeight: FontWeight.w700,
+                      color: cs.onSurface,
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: 24,
+                    itemBuilder: (_, h) {
+                      final selected = h == currentHour;
+                      return ListTile(
+                        title: Text(
+                          '${h.toString().padLeft(2, '0')}:00',
+                          style: TextStyle(
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        trailing: selected
+                            ? Icon(Icons.check_rounded, color: cs.primary)
+                            : null,
+                        onTap: () => Navigator.of(ctx).pop(h),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   @override
   void initState() {
@@ -130,6 +242,7 @@ class SettingsScreenState extends State<SettingsScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       futureRelease = Provider.of<UpdateProvider>(context, listen: false)
           .installedVersion();
+      _refreshShizukuStatus();
       setState(() {});
     });
   }
@@ -1038,7 +1151,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.23",
+                                  "Pergamen v1.2.24",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -1145,6 +1258,67 @@ class SettingsScreenState extends State<SettingsScreen>
               activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
+          // BETA Manual Custom Timetable
+          PanelButton(
+            padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+            trailingDivider: true,
+            onPressed: () {
+              _haptic();
+              if (settings.customTimetableEnabled) {
+                Navigator.of(context, rootNavigator: true).push(
+                  CupertinoPageRoute(
+                    builder: (_) => const CustomTimetableEditorScreen(),
+                  ),
+                );
+              } else {
+                _enableCustomTimetableWithWarning(openEditorAfter: true);
+              }
+            },
+            leading:
+                Icon(Icons.edit_calendar_rounded, size: 22.0, color: iconColor),
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    "Egyéni órarend",
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: titleColor),
+                  ),
+                ),
+                const SizedBox(width: 8.0),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 7.0, vertical: 2.0),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.tertiaryContainer,
+                    borderRadius: BorderRadius.circular(7.0),
+                  ),
+                  child: Text(
+                    "BETA",
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w800,
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            trailing: Switch(
+              onChanged: (v) {
+                _haptic();
+                if (v) {
+                  _enableCustomTimetableWithWarning(openEditorAfter: false);
+                } else {
+                  settings.update(customTimetableEnabled: false);
+                  setState(() {});
+                }
+              },
+              value: settings.customTimetableEnabled,
+              activeColor: Theme.of(context).colorScheme.secondary,
+            ),
+          ),
         ],
       ),
 
@@ -1217,10 +1391,18 @@ class SettingsScreenState extends State<SettingsScreen>
           // Master on/off toggle (long press → Firebase registration check)
           PanelButton(
             padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-            onPressed: () {
+            onPressed: () async {
               _haptic();
-              settings.update(
-                  notificationsEnabled: !settings.notificationsEnabled);
+              final next = !settings.notificationsEnabled;
+              settings.update(notificationsEnabled: next);
+              if (next) {
+                await LocalNotificationService.requestPermission();
+                final u = Provider.of<UserProvider>(context, listen: false).user;
+                final db = Provider.of<DatabaseProvider>(context, listen: false);
+                if (u != null) {
+                  NotificationHelper.initialize(u, db);
+                }
+              }
               setState(() {});
             },
             onLongPress: () => _checkFirebaseStatus(context),
@@ -1236,9 +1418,19 @@ class SettingsScreenState extends State<SettingsScreen>
               color: iconColor,
             ),
             trailing: Switch(
-              onChanged: (v) {
+              onChanged: (v) async {
                 _haptic();
                 settings.update(notificationsEnabled: v);
+                if (v) {
+                  await LocalNotificationService.requestPermission();
+                  final u =
+                      Provider.of<UserProvider>(context, listen: false).user;
+                  final db =
+                      Provider.of<DatabaseProvider>(context, listen: false);
+                  if (u != null) {
+                    NotificationHelper.initialize(u, db);
+                  }
+                }
                 setState(() {});
               },
               value: settings.notificationsEnabled,
@@ -1361,6 +1553,29 @@ class SettingsScreenState extends State<SettingsScreen>
                 value: settings.notificationsLessonsEnabled,
                 activeColor: Theme.of(context).colorScheme.secondary,
               ),
+            )),
+            // Test notification button
+            _subSetting(PanelButton(
+              onPressed: () async {
+                _haptic();
+                await LocalNotificationService.sendTestNotification();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text('Teszt értesítés elküldve!'),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                }
+              },
+              leading: Icon(Icons.notifications_active_rounded,
+                  size: 22.0, color: iconColor),
+              title: Text(
+                'test_notification'.i18n,
+                style: TextStyle(color: titleColor),
+              ),
+              trailing: Icon(Icons.send_rounded, size: 18.0, color: chevronColor),
             )),
           ],
         ],
@@ -1902,6 +2117,18 @@ class SettingsScreenState extends State<SettingsScreen>
                     value: 'top_left',
                     child: Text('navbar_style_top_left'.i18n),
                   ),
+                  DropdownMenuItem(
+                    value: 'fab_menu',
+                    child: Text('navbar_style_fab_menu'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: 'connected',
+                    child: Text('navbar_style_connected'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: 'morphing',
+                    child: Text('navbar_style_morphing'.i18n),
+                  ),
                 ],
                 onChanged: (v) {
                   if (v == null) return;
@@ -1916,20 +2143,85 @@ class SettingsScreenState extends State<SettingsScreen>
         ],
       ),
 
-      // App icon changer
+      // App icon changer + Subject Icon Pack
       _SettingsSection(
         category: 'appearance',
         searchTerms: [
           'ikon',
           'icon',
+          'icon pack',
+          'ikoncsomag',
+          'tantárgy ikon',
           'app icon',
           'alkalmazásikon',
           'logo',
           'szín',
           'stílus',
         ],
-        items: const [
-          MenuAppIcon(),
+        items: [
+          const MenuAppIcon(),
+          PanelButton(
+            leading: Icon(
+              SubjectIcon.resolveVariant(
+                subjectName: 'matematika',
+                context: context,
+              ),
+              size: 22.0,
+              color: iconColor,
+            ),
+            title: Text('subject_icon_pack'.i18n,
+                style: TextStyle(color: titleColor)),
+            trailing: DropdownButtonHideUnderline(
+              child: DropdownButton<IconPack>(
+                value: settings.iconPack,
+                isDense: true,
+                borderRadius: BorderRadius.circular(16.0),
+                dropdownColor: Theme.of(context).colorScheme.surface,
+                icon: Padding(
+                  padding: const EdgeInsets.only(left: 4.0),
+                  child: Icon(Icons.unfold_more_rounded,
+                      size: 18.0, color: chevronColor),
+                ),
+                style: TextStyle(
+                  fontSize: 14.0,
+                  fontWeight: FontWeight.w600,
+                  color: valueColor,
+                ),
+                items: [
+                  DropdownMenuItem(
+                    value: IconPack.material,
+                    child: Text('icon_pack_material'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: IconPack.rounded,
+                    child: Text('icon_pack_rounded'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: IconPack.cupertino,
+                    child: Text('icon_pack_cupertino'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: IconPack.playful,
+                    child: Text('icon_pack_playful'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: IconPack.minimal,
+                    child: Text('icon_pack_minimal'.i18n),
+                  ),
+                  DropdownMenuItem(
+                    value: IconPack.academic,
+                    child: Text('icon_pack_academic'.i18n),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  _haptic();
+                  settings.update(iconPack: v);
+                  setState(() {});
+                },
+              ),
+            ),
+          ),
         ],
       ),
 
@@ -2110,6 +2402,85 @@ class SettingsScreenState extends State<SettingsScreen>
               activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
+          if (settings.gradeOpeningFun) ...[
+            PanelButton(
+              leading: Icon(Icons.auto_awesome_motion_rounded,
+                  size: 22.0, color: iconColor),
+              title: Text('surprise_style'.i18n,
+                  style: TextStyle(color: titleColor)),
+              trailing: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: const {
+                    'backpack',
+                    'gift_box',
+                    'card_flip',
+                    'scratch',
+                    'slot_spin',
+                    'minimal_burst',
+                  }.contains(settings.surpriseGradeStyle)
+                      ? settings.surpriseGradeStyle
+                      : 'backpack',
+                  isDense: true,
+                  borderRadius: BorderRadius.circular(16.0),
+                  dropdownColor: Theme.of(context).colorScheme.surface,
+                  icon: Padding(
+                    padding: const EdgeInsets.only(left: 4.0),
+                    child: Icon(Icons.unfold_more_rounded,
+                        size: 18.0, color: chevronColor),
+                  ),
+                  style: TextStyle(
+                    fontSize: 14.0,
+                    fontWeight: FontWeight.w600,
+                    color: valueColor,
+                  ),
+                  items: [
+                    DropdownMenuItem(
+                      value: 'backpack',
+                      child: Text('surprise_style_backpack'.i18n),
+                    ),
+                    DropdownMenuItem(
+                      value: 'gift_box',
+                      child: Text('surprise_style_gift_box'.i18n),
+                    ),
+                    DropdownMenuItem(
+                      value: 'card_flip',
+                      child: Text('surprise_style_card_flip'.i18n),
+                    ),
+                    DropdownMenuItem(
+                      value: 'scratch',
+                      child: Text('surprise_style_scratch'.i18n),
+                    ),
+                    DropdownMenuItem(
+                      value: 'slot_spin',
+                      child: Text('surprise_style_slot_spin'.i18n),
+                    ),
+                    DropdownMenuItem(
+                      value: 'minimal_burst',
+                      child: Text('surprise_style_minimal_burst'.i18n),
+                    ),
+                  ],
+                  onChanged: (v) {
+                    if (v == null) return;
+                    _haptic();
+                    settings.update(surpriseGradeStyle: v);
+                    setState(() {});
+                  },
+                ),
+              ),
+            ),
+            PanelButton(
+              onPressed: () {
+                _haptic();
+                SurpriseGrade.showPreview(context);
+              },
+              leading: Icon(Icons.play_circle_outline_rounded,
+                  size: 22.0, color: iconColor),
+              title: Text('surprise_preview'.i18n,
+                  style: TextStyle(color: titleColor)),
+              trailing: Icon(Icons.keyboard_arrow_right_rounded,
+                  size: 20.0, color: chevronColor),
+            ),
+          ],
           PanelButton(
             padding: const EdgeInsets.only(left: 14.0, right: 6.0),
             onPressed: () async {
@@ -2225,6 +2596,226 @@ class SettingsScreenState extends State<SettingsScreen>
         ],
       ),
 
+      // Shizuku Privileged API & Scheduled Auto-Updates (Android)
+      if (Platform.isAndroid)
+        _SettingsSection(
+          category: 'other',
+          searchTerms: [
+            'shizuku',
+            'auto update',
+            'automatikus frissítés',
+            'telepítés',
+            'root',
+            'adb',
+            'ütemezés',
+            'schedule',
+          ],
+          items: [
+            PanelButton(
+              onPressed: () async {
+                _haptic();
+                await _refreshShizukuStatus();
+                if (!_shizukuStatus.running) {
+                  if (context.mounted) {
+                    showDialog(
+                      context: context,
+                      builder: (ctx) => AlertDialog(
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.0)),
+                        title: const Text('Shizuku nem fut'),
+                        content: const Text(
+                          'A háttérbeli csendes automatikus frissítéshez indítsd el a Shizuku alkalmazást (Vezeték nélküli hibakeresés vagy Root módban), majd koppints újra ide az engedélyezéshez!',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: Text('cancel'.i18n),
+                          ),
+                          FilledButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              launchUrl(
+                                Uri.parse('https://shizuku.rikka.app/'),
+                                mode: LaunchMode.externalApplication,
+                              );
+                            },
+                            child: const Text('Shizuku letöltése'),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  return;
+                }
+                final granted = await ShizukuService.requestPermission();
+                await _refreshShizukuStatus();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(
+                        granted
+                            ? 'Shizuku hozzáférés engedélyezve!'
+                            : 'Shizuku hozzáférés megtagadva.',
+                      ),
+                    ),
+                  );
+                }
+              },
+              leading: Icon(
+                _shizukuStatus.granted
+                    ? Icons.verified_user_rounded
+                    : Icons.admin_panel_settings_outlined,
+                size: 22.0,
+                color: _shizukuStatus.granted ? Colors.green : iconColor,
+              ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Shizuku hozzáférés',
+                      style: TextStyle(color: titleColor)),
+                  Text(
+                    _shizukuStatus.granted
+                        ? 'Aktív és engedélyezve'
+                        : (_shizukuStatus.running
+                            ? 'Fut — koppints az engedélyezéshez'
+                            : 'Shizuku nem fut a készüléken'),
+                    style: TextStyle(
+                      fontSize: 12.0,
+                      color: _shizukuStatus.granted
+                          ? Colors.green
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: Icon(
+                _shizukuStatus.granted
+                    ? Icons.check_circle_rounded
+                    : Icons.keyboard_arrow_right_rounded,
+                size: 20.0,
+                color: _shizukuStatus.granted ? Colors.green : chevronColor,
+              ),
+            ),
+            PanelButton(
+              padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+              onPressed: () async {
+                _haptic();
+                await _refreshShizukuStatus();
+                if (!_shizukuStatus.granted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      behavior: SnackBarBehavior.floating,
+                      content: Text(
+                          'Előbb engedélyezd a Shizuku hozzáférést a fenti gombbal!'),
+                    ),
+                  );
+                  return;
+                }
+                final next = !settings.shizukuAutoUpdate;
+                await settings.update(shizukuAutoUpdate: next);
+                await ShizukuService.syncSchedule(
+                  enabled: next,
+                  startHour: settings.shizukuStartHour,
+                  endHour: settings.shizukuEndHour,
+                );
+                setState(() {});
+              },
+              leading: Icon(Icons.system_update_alt_rounded,
+                  size: 22.0, color: iconColor),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Ütemezett automatikus frissítés',
+                      style: TextStyle(color: titleColor)),
+                  Text(
+                    'Wi-Fi + (töltés vagy >20% akku) esetén csendes telepítés',
+                    style: TextStyle(
+                      fontSize: 11.8,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: Switch(
+                value: settings.shizukuAutoUpdate,
+                activeColor: Theme.of(context).colorScheme.secondary,
+                onChanged: (v) async {
+                  _haptic();
+                  await _refreshShizukuStatus();
+                  if (v && !_shizukuStatus.granted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        content:
+                            Text('Előbb engedélyezd a Shizuku hozzáférést!'),
+                      ),
+                    );
+                    return;
+                  }
+                  await settings.update(shizukuAutoUpdate: v);
+                  await ShizukuService.syncSchedule(
+                    enabled: v,
+                    startHour: settings.shizukuStartHour,
+                    endHour: settings.shizukuEndHour,
+                  );
+                  setState(() {});
+                },
+              ),
+            ),
+            if (settings.shizukuAutoUpdate)
+              PanelButton(
+                onPressed: () async {
+                  _haptic();
+                  final newStart = await _pickHourDialog(
+                    context,
+                    title: 'Időablak kezdete (óra)',
+                    currentHour: settings.shizukuStartHour,
+                  );
+                  if (newStart == null || !context.mounted) return;
+                  final newEnd = await _pickHourDialog(
+                    context,
+                    title: 'Időablak vége (óra)',
+                    currentHour: settings.shizukuEndHour,
+                  );
+                  if (newEnd == null) return;
+                  await settings.update(
+                    shizukuStartHour: newStart,
+                    shizukuEndHour: newEnd,
+                  );
+                  await ShizukuService.syncSchedule(
+                    enabled: settings.shizukuAutoUpdate,
+                    startHour: newStart,
+                    endHour: newEnd,
+                  );
+                  if (mounted) setState(() {});
+                },
+                leading:
+                    Icon(Icons.schedule_rounded, size: 22.0, color: iconColor),
+                title: Text('Frissítési időablak',
+                    style: TextStyle(color: titleColor)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${settings.shizukuStartHour.toString().padLeft(2, '0')}:00 – ${settings.shizukuEndHour.toString().padLeft(2, '0')}:00',
+                      style: TextStyle(
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w700,
+                        color: valueColor,
+                      ),
+                    ),
+                    const SizedBox(width: 4.0),
+                    Icon(Icons.keyboard_arrow_right_rounded,
+                        size: 20.0, color: chevronColor),
+                  ],
+                ),
+              ),
+          ],
+        ),
+
       // About
       _SettingsSection(
         category: 'about',
@@ -2237,7 +2828,7 @@ class SettingsScreenState extends State<SettingsScreen>
             trailing: Icon(Icons.keyboard_arrow_right_rounded,
                 size: 20.0, color: chevronColor),
             onPressed: () => launchUrl(
-                Uri.parse("https://mate.radetzky.hu/pergamen-discord.html"),
+                Uri.parse("https://discord.gg/Nt692QF5ha"),
                 mode: LaunchMode.externalApplication),
           ),
           PanelButton(
@@ -2246,7 +2837,7 @@ class SettingsScreenState extends State<SettingsScreen>
             trailing: Icon(Icons.keyboard_arrow_right_rounded,
                 size: 20.0, color: chevronColor),
             onPressed: () => launchUrl(
-                Uri.parse("https://mate.radetzky.hu/personal-gihub.html"),
+                Uri.parse("https://github.com/materadetzky/pergamen"),
                 mode: LaunchMode.externalApplication),
           ),
         ],

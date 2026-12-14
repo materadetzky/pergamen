@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:background_fetch/background_fetch.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/push_notification_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:folio/api/providers/user_provider.dart';
@@ -245,8 +246,11 @@ Future<void> initAdditionalBackgroundFetch() async {
       if (kDebugMode) {
         print("[BackgroundFetch] Event received $taskId");
       }
-      LiveActivityHelper liveActivityHelper = LiveActivityHelper();
-      liveActivityHelper.backgroundJob();
+      await LocalNotificationService.checkInBackground();
+      if (Platform.isIOS) {
+        LiveActivityHelper liveActivityHelper = LiveActivityHelper();
+        liveActivityHelper.backgroundJob();
+      }
       BackgroundFetch.finish(taskId);
     }, (String taskId) async {
       if (kDebugMode) {
@@ -270,7 +274,7 @@ Future<void> initAdditionalBackgroundFetch() async {
 }
 
 @pragma('vm:entry-point')
-void backgroundHeadlessTask(HeadlessTask task) {
+void backgroundHeadlessTask(HeadlessTask task) async {
   String taskId = task.taskId;
   bool isTimeout = task.timeout;
   if (isTimeout) {
@@ -283,8 +287,8 @@ void backgroundHeadlessTask(HeadlessTask task) {
   if (kDebugMode) {
     print('[BackgroundFetch] Headless event received.');
   }
-  if (taskId == "com.transistorsoft.folioliveactivity") {
-    if (!Platform.isIOS) return;
+  await LocalNotificationService.checkInBackground();
+  if (taskId == "com.transistorsoft.folioliveactivity" && Platform.isIOS) {
     LiveActivityHelper().backgroundJob();
   }
   BackgroundFetch.finish(task.taskId);

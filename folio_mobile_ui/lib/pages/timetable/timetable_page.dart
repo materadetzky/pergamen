@@ -21,6 +21,7 @@ import 'package:folio_mobile_ui/pages/timetable/fs_timetable.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_route_handler.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
 import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
+import 'package:folio_mobile_ui/screens/settings/custom_timetable_editor_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -199,23 +200,45 @@ class TimetablePageState extends State<TimetablePage>
     timetableProvider = Provider.of<TimetableProvider>(context, listen: false);
     settingsProvider = Provider.of<SettingsProvider>(context);
 
+    final bool isCustomMode = settingsProvider.customTimetableEnabled;
+    final List<List<Lesson>>? activeDays = isCustomMode
+        ? settingsProvider.customTimetable
+            .buildWeekDays(_controller.currentWeek.start)
+        : _controller.days;
+
+    if (activeDays != null && _tabController.length != activeDays.length) {
+      final oldController = _tabController;
+      final newIdx = activeDays.isEmpty
+          ? 0
+          : min(oldController.index, activeDays.length - 1);
+      _tabController = TabController(
+        length: activeDays.length,
+        vsync: this,
+        initialIndex: max(0, newIdx),
+      );
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldController.dispose();
+      });
+    }
+
     // Pre-compute per-day values once per build, not inside itemBuilder
     final now = DateTime.now();
     final locale = I18n.of(context).locale.languageCode;
     final df = DateFormat("H:mm", locale);
-    final dayLabels = _controller.days != null
+    final dayLabels = activeDays != null
         ? List<String>.generate(
-            _controller.days!.length,
+            activeDays.length,
             (i) => DateFormat("EEEE", locale)
-                .format(_controller.days![i].first.date)
+                .format(activeDays[i].first.date)
                 .capital(),
           )
         : <String>[];
-    final swapDescPerDay = _controller.days != null
-        ? List<bool>.generate(_controller.days!.length, (i) {
-            final day = _controller.days![i];
+    final swapDescPerDay = activeDays != null
+        ? List<bool>.generate(activeDays.length, (i) {
+            final day = activeDays[i];
             if (day.isEmpty) return false;
-            final swapCount = day.fold<int>(0, (s, l) => s + (l.swapDesc ? 1 : 0));
+            final swapCount =
+                day.fold<int>(0, (s, l) => s + (l.swapDesc ? 1 : 0));
             return swapCount >= day.length * .5;
           })
         : <bool>[];
@@ -244,9 +267,10 @@ class TimetablePageState extends State<TimetablePage>
                       children: [
                         // Loading spinner
                         () {
-                          final show = _controller.days == null ||
-                              (_controller.loadType != LoadType.offline &&
-                                  _controller.loadType != LoadType.online);
+                          final show = !isCustomMode &&
+                              (_controller.days == null ||
+                                  (_controller.loadType != LoadType.offline &&
+                                      _controller.loadType != LoadType.online));
                           const duration = Duration(milliseconds: 150);
                           return AnimatedOpacity(
                             opacity: show ? 1.0 : 0.0,
@@ -442,7 +466,7 @@ class TimetablePageState extends State<TimetablePage>
                             const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
                         tabs: List.generate(_tabController.length, (index) {
                           final isToday = _sameDate(
-                              _controller.days![index].first.date, now);
+                              activeDays![index].first.date, now);
                           final isSelected = _tabController.index == index;
                           final dotColor = isSelected
                               ? Theme.of(context)
@@ -470,7 +494,7 @@ class TimetablePageState extends State<TimetablePage>
                                 ),
                                 SizedBox(height: isToday ? 0.0 : 2.0),
                                 Text(
-                                  _controller.days![index].first.date.day
+                                  activeDays[index].first.date.day
                                       .toString(),
                                   style: const TextStyle(
                                     height: 1.0,
@@ -488,6 +512,71 @@ class TimetablePageState extends State<TimetablePage>
               ),
             ),
           ),
+          // ─── BETA Custom Timetable Notice & Quick Edit Bar ─────────────
+          if (isCustomMode)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 2.0),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: 14.0, vertical: 8.0),
+                decoration: BoxDecoration(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .tertiaryContainer
+                      .withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 17.0,
+                      color: Theme.of(context).colorScheme.onTertiaryContainer,
+                    ),
+                    const SizedBox(width: 8.0),
+                    Expanded(
+                      child: Text(
+                        "BETA • Egyéni órarend (jegyekre és más fülekre nincs hatással)",
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 11.8,
+                          fontWeight: FontWeight.w600,
+                          color:
+                              Theme.of(context).colorScheme.onTertiaryContainer,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8.0),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.of(context, rootNavigator: true).push(
+                          CupertinoPageRoute(
+                            builder: (_) => const CustomTimetableEditorScreen(),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10.0, vertical: 5.0),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
+                          borderRadius: BorderRadius.circular(10.0),
+                        ),
+                        child: Text(
+                          "Szerkesztés",
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Theme.of(context).colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           // ─── Timetable content ─────────────────────────────────────────
           Expanded(
             child: PageTransitionSwitcher(
@@ -503,9 +592,10 @@ class TimetablePageState extends State<TimetablePage>
                   child: child,
                 );
               },
-              child: _controller.days != null
+              child: activeDays != null
                   ? Column(
-                      key: Key(_controller.currentWeek.toString()),
+                      key: Key(
+                          '${_controller.currentWeek}_$isCustomMode'),
                       children: [
                         _tabController.length > 0
                             ? Expanded(
@@ -513,9 +603,9 @@ class TimetablePageState extends State<TimetablePage>
                                   physics: const BouncingScrollPhysics(),
                                   controller: _tabController,
                                   children: List.generate(
-                                    _controller.days!.length,
+                                    activeDays.length,
                                     (tab) => RefreshIndicator(
-                                      onRefresh: () => mounted
+                                      onRefresh: () => (!isCustomMode && mounted)
                                           ? _controller.jump(
                                               _controller.currentWeek,
                                               context: context,
@@ -527,30 +617,99 @@ class TimetablePageState extends State<TimetablePage>
                                       child: ListView.builder(
                                         padding: EdgeInsets.fromLTRB(
                                             10.0, 8.0, 10.0,
-                                            MediaQuery.of(context).padding.bottom + 8.0),
+                                            MediaQuery.of(context).padding.bottom + 96.0),
                                         physics: const BouncingScrollPhysics(),
                                         itemCount:
-                                            _controller.days![tab].length,
+                                            activeDays[tab].length,
                                         itemBuilder: (context, index) {
-                                          if (_controller.days == null) {
-                                            return Container();
-                                          }
-
                                           int len =
-                                              _controller.days![tab].length;
+                                              activeDays[tab].length;
                                           final Lesson lesson =
-                                              _controller.days![tab][index];
+                                              activeDays[tab][index];
                                           final Lesson? before =
                                               len + index > len
-                                                  ? _controller.days![tab]
+                                                  ? activeDays[tab]
                                                       [index - 1]
                                                   : null;
                                           final bool swapDescDay = swapDescPerDay[tab];
+                                          final bool isManualBreak =
+                                              lesson.status?.name == 'CustomBreak';
+
+                                          if (isManualBreak) {
+                                            final cs = Theme.of(context).colorScheme;
+                                            final extraInfo = [
+                                              if (lesson.room.isNotEmpty) lesson.room,
+                                              if (lesson.description.isNotEmpty) lesson.description,
+                                            ].join(' • ');
+
+                                            return Padding(
+                                              padding: const EdgeInsets.only(
+                                                  top: 6.0, bottom: 6.0, left: 42.0, right: 6.0),
+                                              child: Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                    horizontal: 12.0, vertical: 10.0),
+                                                decoration: BoxDecoration(
+                                                  color: cs.secondaryContainer.withValues(alpha: 0.42),
+                                                  borderRadius: BorderRadius.circular(16.0),
+                                                ),
+                                                child: Row(
+                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                  children: [
+                                                    Expanded(
+                                                      child: Row(
+                                                        children: [
+                                                          Container(
+                                                            padding: const EdgeInsets.symmetric(
+                                                                horizontal: 9.0, vertical: 3.5),
+                                                            decoration: BoxDecoration(
+                                                              borderRadius: BorderRadius.circular(50.0),
+                                                              color: cs.secondary,
+                                                            ),
+                                                            child: Text(
+                                                              lesson.name.isNotEmpty ? lesson.name : 'break'.i18n,
+                                                              style: TextStyle(
+                                                                color: cs.onSecondary,
+                                                                fontSize: 12.0,
+                                                                fontWeight: FontWeight.w700,
+                                                                height: 1.1,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          const SizedBox(width: 10.0),
+                                                          Flexible(
+                                                            child: Text(
+                                                              extraInfo.isEmpty
+                                                                  ? '${df.format(lesson.start)} - ${df.format(lesson.end)}'
+                                                                  : '${df.format(lesson.start)} - ${df.format(lesson.end)} • $extraInfo',
+                                                              maxLines: 1,
+                                                              overflow: TextOverflow.ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 12.5,
+                                                                fontWeight: FontWeight.w600,
+                                                                color: cs.onSurfaceVariant,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    if (now.isBefore(lesson.end) &&
+                                                        now.isAfter(lesson.start))
+                                                      Dot(
+                                                        color: cs.secondary,
+                                                        size: 10.0,
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
+                                          }
 
                                           return RepaintBoundary(
                                             child: Column(
                                               children: [
-                                              if (before != null &&
+                                              if (!isCustomMode &&
+                                                  before != null &&
                                                   (before.end.hour != 0 &&
                                                       lesson.start.hour != 0) &&
                                                   settingsProvider.showBreaks)

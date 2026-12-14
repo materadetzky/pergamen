@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:folio/api/client.dart';
 import 'package:folio/flavor.dart';
 import 'package:folio/models/release.dart';
+import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/colors/colors.dart';
 
 class UpdateDialog extends StatefulWidget {
@@ -91,6 +92,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
       if (!mounted) return;
       setState(() => _state = _DownloadState.installing);
+
+      // Prefer silent Shizuku installation on Android if permission is already granted
+      if (Platform.isAndroid) {
+        final shizuku = await ShizukuService.getStatus();
+        if (shizuku.running && shizuku.granted) {
+          final shizukuRes = await ShizukuService.installApk(file.path);
+          if (shizukuRes.success) {
+            if (mounted) Navigator.of(context).pop();
+            return;
+          }
+        }
+      }
 
       final result = await OpenFilex.open(file.path);
       if (result.type != ResultType.done && mounted) {

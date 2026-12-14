@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:folio/services/local_notification_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Top-level background message handler for FCM.
@@ -76,10 +77,20 @@ class PushNotificationService {
         _handleMessageAction(message);
       });
 
-      // 6. Log foreground messages
+      // 6. Display foreground FCM messages natively too
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         if (kDebugMode) {
           print('[PushNotificationService] Foreground notification: ${message.notification?.title}');
+        }
+        final title = message.notification?.title ?? message.data['title']?.toString();
+        final body = message.notification?.body ?? message.data['body']?.toString() ?? '';
+        if (title != null && title.isNotEmpty) {
+          LocalNotificationService.show(
+            id: DateTime.now().millisecondsSinceEpoch % 900000 + 50000,
+            channel: LocalNotificationService.channelGrades,
+            title: title,
+            body: body,
+          );
         }
       });
 

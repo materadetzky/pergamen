@@ -337,7 +337,8 @@ class _TopLeftNavPillState extends State<TopLeftNavPill> {
                   color: pillFgColor,
                 ),
                 const SizedBox(width: 9.0),
-                Flexible(
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 165.0),
                   child: Text(
                     _navTitle(widget.currentPage),
                     maxLines: 1,

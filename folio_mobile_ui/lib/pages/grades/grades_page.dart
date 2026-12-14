@@ -376,7 +376,14 @@ class _GradesPageState extends State<GradesPage>
                         if (!Navigator.of(context).canPop() &&
                             settings.navbarStyle == 'top_left')
                           const Flexible(
-                            child: TopLeftNavPill(currentPage: 'grades'),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: TopLeftNavPill(currentPage: 'grades'),
+                              ),
+                            ),
                           )
                         else
                           Text(
@@ -387,11 +394,11 @@ class _GradesPageState extends State<GradesPage>
                               color: colorScheme.onPrimaryContainer,
                             ),
                           ),
-                        if (currentAvg > 0) ...[
-                          const SizedBox(width: 10.0),
+                        const Spacer(),
+                        if (currentAvg > 0)
                           Container(
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 4),
+                                horizontal: 10, vertical: 5),
                             decoration: BoxDecoration(
                               color: colorScheme.onPrimaryContainer
                                   .withValues(alpha: 0.15),
@@ -400,17 +407,16 @@ class _GradesPageState extends State<GradesPage>
                             child: Text(
                               currentAvg.toStringAsFixed(2),
                               style: TextStyle(
-                                fontSize: 16,
+                                fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
                                 color: colorScheme.onPrimaryContainer,
                               ),
                             ),
                           ),
-                        ],
-                        const Spacer(),
                         if (_sheetController == null &&
                             _tabController.index == 1 &&
-                            !isCalcMode)
+                            !isCalcMode) ...[
+                          const SizedBox(width: 8.0),
                           GestureDetector(
                             onTap: () => _openCalculator(context),
                             child: Container(
@@ -427,6 +433,7 @@ class _GradesPageState extends State<GradesPage>
                               ),
                             ),
                           ),
+                        ],
                       ],
                     ),
                   ),
@@ -570,8 +577,8 @@ class _SubjectsTab extends StatelessWidget {
       onRefresh: () => gradeProvider.fetch(),
       color: Theme.of(context).colorScheme.secondary,
       child: ListView(
-        padding:
-            EdgeInsets.only(bottom: MediaQuery.of(context).padding.bottom + 72),
+        padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).padding.bottom + 110),
         physics: const BouncingScrollPhysics(
             parent: AlwaysScrollableScrollPhysics()),
         children: [
@@ -909,7 +916,7 @@ class _SubjectGradesView extends StatelessWidget {
         padding: EdgeInsets.only(
           left: 16,
           right: 16,
-          bottom: MediaQuery.of(context).padding.bottom + 72,
+          bottom: MediaQuery.of(context).padding.bottom + 110,
         ),
         physics: const BouncingScrollPhysics(),
         children: [

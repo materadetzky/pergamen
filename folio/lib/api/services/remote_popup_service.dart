@@ -44,6 +44,10 @@ class RemotePopupService {
   }) {
     if (!popup.enabled || popup.id.trim().isEmpty) return false;
 
+    // Update announcements are handled by the built-in UpdateDialog auto-updater
+    // so we never show two update dialogs on launch.
+    if (popup.id.trim().toLowerCase().startsWith('update_')) return false;
+
     // Check if user already saw and dismissed this popup (unless forceUpdate is true)
     final popupSeenKey = 'popup_${popup.id.trim()}';
     if (!popup.forceUpdate && seenIds.contains(popupSeenKey)) {

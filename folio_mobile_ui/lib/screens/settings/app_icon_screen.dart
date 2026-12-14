@@ -76,313 +76,347 @@ class _AppIconScreenState extends State<AppIconScreen> {
   @override
   Widget build(BuildContext context) {
     final settings = Provider.of<SettingsProvider>(context);
+    final colorScheme = Theme.of(context).colorScheme;
     final activeOption = AppIconData.getById(settings.appIcon);
 
-    List<AppIconOption> filteredIcons;
-    if (_selectedCategory == 'all') {
-      filteredIcons = AppIconData.allIcons;
-    } else {
-      filteredIcons = AppIconData.allIcons
-          .where((icon) => icon.category == _selectedCategory)
-          .toList();
-    }
+    final List<AppIconOption> filteredIcons = _selectedCategory == 'all'
+        ? AppIconData.allIcons
+        : AppIconData.allIcons
+            .where((icon) => icon.category == _selectedCategory)
+            .toList();
 
-    final primaryColor = Theme.of(context).colorScheme.primary;
+    final categories = <({String id, String label})>[
+      (id: 'all', label: 'Összes (${AppIconData.allIcons.length})'),
+      (
+        id: 'default',
+        label:
+            'Alap (${AppIconData.allIcons.where((i) => i.category == 'default').length})'
+      ),
+      (
+        id: 'colors',
+        label:
+            'Színek (${AppIconData.allIcons.where((i) => i.category == 'colors').length})'
+      ),
+      (
+        id: 'special',
+        label:
+            'Egyedi (${AppIconData.allIcons.where((i) => i.category == 'special').length})'
+      ),
+    ];
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        surfaceTintColor: Theme.of(context).scaffoldBackgroundColor,
-        leading: BackButton(color: AppColors.of(context).text),
-        title: Text(
-          "Alkalmazásikon",
-          style: TextStyle(
-            color: AppColors.of(context).text,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      body: CustomScrollView(
-        physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics()),
-        slivers: [
-          // ── Active Hero Preview Card ──────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-              child: Container(
-                padding: const EdgeInsets.all(16.0),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(20.0),
-                  border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.25),
-                    width: 1.2,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    AppIconWidget(
-                      option: activeOption,
-                      size: 68.0,
-                      borderRadius: 16.0,
-                      showShadow: true,
-                    ),
-                    const SizedBox(width: 16.0),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8.0, vertical: 3.0),
-                            decoration: BoxDecoration(
-                              color: primaryColor.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(8.0),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.check_circle_rounded,
-                                    size: 13.0, color: primaryColor),
-                                const SizedBox(width: 4.0),
-                                Text(
-                                  "Jelenleg kiválasztva",
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryColor,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 6.0),
-                          Text(
-                            activeOption.name,
-                            style: TextStyle(
-                              fontSize: 17.0,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.of(context).text,
-                            ),
-                          ),
-                          const SizedBox(height: 2.0),
-                          Text(
-                            "${activeOption.categoryName} • ${activeOption.subtitle}",
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.of(context)
-                                  .text
-                                  .withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+      body: Column(
+        children: [
+          // ── Unified Material You Rounded Top Header ────────────────────
+          Container(
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: colorScheme.primaryContainer,
+              borderRadius: const BorderRadius.vertical(
+                bottom: Radius.circular(28.0),
               ),
             ),
-          ),
-
-          // ── Category Selector Pills ───────────────────────────────────────
-          SliverToBoxAdapter(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-              child: Row(
+            child: SafeArea(
+              bottom: false,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildCategoryChip(
-                    id: 'all',
-                    label: 'Összes (${AppIconData.allIcons.length})',
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 8.0),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: Container(
+                            padding: const EdgeInsets.all(8.0),
+                            decoration: BoxDecoration(
+                              color: colorScheme.onPrimaryContainer
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(12.0),
+                            ),
+                            child: Icon(
+                              Icons.arrow_back_ios_new_rounded,
+                              size: 18.0,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12.0),
+                        Expanded(
+                          child: Text(
+                            "Alkalmazásikon",
+                            style: TextStyle(
+                              fontSize: 26.0,
+                              fontWeight: FontWeight.w800,
+                              color: colorScheme.onPrimaryContainer,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 8.0),
-                  _buildCategoryChip(
-                    id: 'default',
-                    label: 'Alapértelmezett (3)',
-                  ),
-                  const SizedBox(width: 8.0),
-                  _buildCategoryChip(
-                    id: 'colors',
-                    label: 'Színek (20)',
-                  ),
-                  const SizedBox(width: 8.0),
-                  _buildCategoryChip(
-                    id: 'special',
-                    label: 'Egyedi stílusok (10)',
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 14.0),
+                    child: Row(
+                      children: categories.map((cat) {
+                        final isSelected = _selectedCategory == cat.id;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6.0),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              setState(() => _selectedCategory = cat.id);
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14.0, vertical: 8.0),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? colorScheme.secondary
+                                        .withValues(alpha: 0.16)
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14.0),
+                              ),
+                              child: Text(
+                                cat.label,
+                                style: TextStyle(
+                                  fontSize: 13.0,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? colorScheme.secondary
+                                      : colorScheme.onPrimaryContainer
+                                          .withValues(alpha: 0.65),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
                   ),
                 ],
               ),
             ),
           ),
 
-          const SliverToBoxAdapter(child: SizedBox(height: 8.0)),
-
-          // ── Icon Grid ─────────────────────────────────────────────────────
-          SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 12.0,
-                mainAxisSpacing: 14.0,
-                childAspectRatio: 0.80,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, index) {
-                  final option = filteredIcons[index];
-                  final isSelected = (option.id == settings.appIcon) ||
-                      (settings.appIcon == 'folio_default' &&
-                          option.id == 'default');
-
-                  return InkWell(
-                    onTap: () async {
-                      HapticFeedback.selectionClick();
-                      settings.update(appIcon: option.id);
-                      await AppIconService.setAppIcon(option.id);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).clearSnackBars();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            content: Row(
+          // ── Scrollable Preview & Clean Material You Icon Grid ──────────
+          Expanded(
+            child: CustomScrollView(
+              physics: const BouncingScrollPhysics(
+                  parent: AlwaysScrollableScrollPhysics()),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20.0, 16.0, 20.0, 8.0),
+                    child: Container(
+                      padding: const EdgeInsets.all(18.0),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(24.0),
+                      ),
+                      child: Row(
+                        children: [
+                          AppIconWidget(
+                            option: activeOption,
+                            size: 68.0,
+                            borderRadius: 17.0,
+                            showShadow: true,
+                          ),
+                          const SizedBox(width: 16.0),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                AppIconWidget(
-                                  option: option,
-                                  size: 24.0,
-                                  borderRadius: 6.0,
-                                  showShadow: false,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10.0, vertical: 4.0),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.secondaryContainer,
+                                    borderRadius: BorderRadius.circular(10.0),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_rounded,
+                                        size: 13.5,
+                                        color: colorScheme.onSecondaryContainer,
+                                      ),
+                                      const SizedBox(width: 5.0),
+                                      Text(
+                                        "Aktív ikon",
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color:
+                                              colorScheme.onSecondaryContainer,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(width: 12.0),
-                                Expanded(
-                                  child: Text("Alkalmazásikon beállítva: ${option.name}"),
+                                const SizedBox(height: 8.0),
+                                Text(
+                                  activeOption.name,
+                                  style: TextStyle(
+                                    fontSize: 18.0,
+                                    fontWeight: FontWeight.w800,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                                const SizedBox(height: 2.0),
+                                Text(
+                                  "${activeOption.categoryName} • ${activeOption.subtitle}",
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ],
                             ),
-                            duration: const Duration(seconds: 2),
                           ),
-                        );
-                      }
-                    },
-                    borderRadius: BorderRadius.circular(16.0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? primaryColor.withValues(alpha: 0.12)
-                            : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest
-                                .withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(16.0),
-                        border: Border.all(
-                          color: isSelected
-                              ? primaryColor
-                              : Colors.white.withValues(alpha: 0.08),
-                          width: isSelected ? 2.0 : 1.0,
-                        ),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 10.0, horizontal: 6.0),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        alignment: Alignment.center,
-                        children: [
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              AppIconWidget(
-                                option: option,
-                                size: 54.0,
-                                borderRadius: 13.0,
-                                showShadow: true,
-                              ),
-                              const SizedBox(height: 8.0),
-                              Text(
-                                option.name,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.0,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isSelected
-                                      ? primaryColor
-                                      : AppColors.of(context).text,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (isSelected)
-                            Positioned(
-                              top: -2.0,
-                              right: -2.0,
-                              child: Container(
-                                padding: const EdgeInsets.all(3.0),
-                                decoration: BoxDecoration(
-                                  color: primaryColor,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.check_rounded,
-                                  size: 11.0,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
                         ],
                       ),
                     ),
-                  );
-                },
-                childCount: filteredIcons.length,
-              ),
+                  ),
+                ),
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    20.0,
+                    10.0,
+                    20.0,
+                    MediaQuery.of(context).padding.bottom + 28.0,
+                  ),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 10.0,
+                      mainAxisSpacing: 10.0,
+                      childAspectRatio: 0.84,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final option = filteredIcons[index];
+                        final isSelected = (option.id == settings.appIcon) ||
+                            (settings.appIcon == 'folio_default' &&
+                                option.id == 'default');
+
+                        return GestureDetector(
+                          onTap: () async {
+                            HapticFeedback.selectionClick();
+                            settings.update(appIcon: option.id);
+                            await AppIconService.setAppIcon(option.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).clearSnackBars();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14.0),
+                                  ),
+                                  content: Row(
+                                    children: [
+                                      AppIconWidget(
+                                        option: option,
+                                        size: 24.0,
+                                        borderRadius: 6.5,
+                                        showShadow: false,
+                                      ),
+                                      const SizedBox(width: 12.0),
+                                      Expanded(
+                                        child: Text(
+                                            "Alkalmazásikon beállítva: ${option.name}"),
+                                      ),
+                                    ],
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? colorScheme.secondaryContainer
+                                  : colorScheme.surfaceContainerHigh
+                                      .withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(22.0),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                                vertical: 12.0, horizontal: 8.0),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    AppIconWidget(
+                                      option: option,
+                                      size: 54.0,
+                                      borderRadius: 14.0,
+                                      showShadow: true,
+                                    ),
+                                    const SizedBox(height: 9.0),
+                                    Text(
+                                      option.name,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12.0,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? colorScheme.onSecondaryContainer
+                                            : colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (isSelected)
+                                  Positioned(
+                                    top: 0.0,
+                                    right: 2.0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3.5),
+                                      decoration: BoxDecoration(
+                                        color: colorScheme.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.check_rounded,
+                                        size: 11.0,
+                                        color: colorScheme.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                      childCount: filteredIcons.length,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-
-          const SliverToBoxAdapter(child: SizedBox(height: 32.0)),
         ],
       ),
-    );
-  }
-
-  Widget _buildCategoryChip({required String id, required String label}) {
-    final isSelected = _selectedCategory == id;
-    final primaryColor = Theme.of(context).colorScheme.primary;
-
-    return FilterChip(
-      selected: isSelected,
-      label: Text(label),
-      labelStyle: TextStyle(
-        fontSize: 12.5,
-        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-        color: isSelected ? Colors.white : AppColors.of(context).text,
-      ),
-      backgroundColor: Theme.of(context)
-          .colorScheme
-          .surfaceContainerHighest
-          .withValues(alpha: 0.4),
-      selectedColor: primaryColor,
-      checkmarkColor: Colors.white,
-      showCheckmark: false,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10.0),
-        side: BorderSide(
-          color: isSelected ? primaryColor : Colors.transparent,
-        ),
-      ),
-      onSelected: (_) {
-        HapticFeedback.selectionClick();
-        setState(() {
-          _selectedCategory = id;
-        });
-      },
     );
   }
 }

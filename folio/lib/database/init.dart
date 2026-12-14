@@ -77,8 +77,17 @@ const settingsDB = DatabaseStruct("settings", {
   "adaptive_seed_color": int,
   // navbar item order (JSON-encoded list of page names)
   "navbar_order": String,
-  // navbar style ('floating' | 'docked' | 'top_left')
+  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing')
   "navbar_style": String,
+  // surprise grade opening animation style
+  "surprise_grade_style": String,
+  // shizuku privileged auto-update scheduling
+  "shizuku_auto_update": int,
+  "shizuku_start_hour": int,
+  "shizuku_end_hour": int,
+  // BETA manual custom timetable
+  "custom_timetable_enabled": int,
+  "custom_timetable_json": String,
   // home dashboard widget layout (JSON-encoded list)
   "home_layout": String,
 });

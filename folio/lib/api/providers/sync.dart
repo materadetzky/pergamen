@@ -17,6 +17,8 @@ import 'package:folio_kreta_api/providers/message_provider.dart';
 import 'package:folio_kreta_api/providers/note_provider.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio/api/providers/wear_provider.dart';
+import 'package:folio/models/settings.dart';
+import 'package:folio/services/local_notification_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
@@ -131,8 +133,31 @@ Future<void> syncAll(BuildContext context) async {
     }()),
   ];
 
-  return Future.wait(tasks).then((_) {
+  return Future.wait(tasks).then((_) async {
     lock = false;
+    // Check for newly arrived grades, absences, messages, or changed lessons
+    try {
+      if (user.user != null && !user.isDemo) {
+        final settings = Provider.of<SettingsProvider>(context, listen: false);
+        final grades = Provider.of<GradeProvider>(context, listen: false).grades;
+        final absences =
+            Provider.of<AbsenceProvider>(context, listen: false).absences;
+        final messages =
+            Provider.of<MessageProvider>(context, listen: false).messages;
+        final lessons = Provider.of<TimetableProvider>(context, listen: false)
+                .getWeek(Week.current()) ??
+            const [];
+        await LocalNotificationService.diffAndNotify(
+          userId: user.user!.id,
+          settings: settings,
+          grades: grades,
+          absences: absences,
+          messages: messages,
+          lessons: lessons,
+        );
+      }
+    } catch (_) {}
+
     // Push fresh data to the paired WearOS watch (no-op if not paired/enabled)
     try {
       Provider.of<WearProvider>(context, listen: false).syncToWatch(context);

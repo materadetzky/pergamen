@@ -8,7 +8,11 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import app.pergamen.students.live_activity.LiveLessonNotificationManager
+import app.pergamen.students.notifications.AlertNotificationManager
+import app.pergamen.students.shizuku.ShizukuUpdateManager
 import app.pergamen.students.wear.WearSyncManager
+import java.io.File
+import kotlin.concurrent.thread
 
 class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener {
 
@@ -129,6 +133,66 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
         }
 
         sync.checkConnection()
+
+        // ── Local Alert Notifications Channel ─────────────────────────────
+        val alertNotifier = AlertNotificationManager(this)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.pergamen.students/local_notifications"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "requestPermission" -> {
+                    alertNotifier.requestPermissionIfNeeded(this)
+                    result.success(alertNotifier.hasPermission())
+                }
+                "hasPermission" -> {
+                    result.success(alertNotifier.hasPermission())
+                }
+                "show" -> {
+                    val id = call.argument<Int>("id") ?: (System.currentTimeMillis() % 100000).toInt()
+                    val channel = call.argument<String>("channel")
+                    val title = call.argument<String>("title") ?: "Pergamen"
+                    val body = call.argument<String>("body") ?: ""
+                    alertNotifier.showNotification(id, channel, title, body)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // ── Shizuku Privileged API & Auto-Update Channel ──────────────────
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.pergamen.students/shizuku"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getStatus" -> {
+                    result.success(ShizukuUpdateManager.getStatusMap(this))
+                }
+                "requestPermission" -> {
+                    ShizukuUpdateManager.requestPermission { granted ->
+                        result.success(granted)
+                    }
+                }
+                "syncSchedule" -> {
+                    val enabled = call.argument<Boolean>("enabled") ?: false
+                    val startHour = call.argument<Int>("startHour") ?: 2
+                    val endHour = call.argument<Int>("endHour") ?: 6
+                    ShizukuUpdateManager.syncSchedule(this, enabled, startHour, endHour)
+                    result.success(true)
+                }
+                "installApk" -> {
+                    val path = call.argument<String>("path") ?: ""
+                    thread {
+                        val (ok, msg) = ShizukuUpdateManager.installApkSilently(File(path))
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(mapOf("success" to ok, "message" to msg))
+                        }
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onResume() {
