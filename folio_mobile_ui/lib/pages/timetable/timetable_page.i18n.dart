@@ -12,7 +12,12 @@ extension Localization on String {
           "break": "Break",
           "full_screen_timetable": "Full Screen Timetable",
           "show_breaks": "Show Breaks",
+          "show_lesson_num": "Show Period Numbers",
           "show_exams_homework": "Exams and Homework",
+          "custom_beta_banner":
+              "BETA • Custom timetable (does not affect Grades or other tabs)",
+          "custom_edit_btn": "Edit",
+          "holiday_no_school": "%s — No school on this day",
         },
         "hu-HU": {
           "timetable": "Órarend",
@@ -23,7 +28,12 @@ extension Localization on String {
           "break": "Szünet",
           "full_screen_timetable": "Teljes képernyős órarend",
           "show_breaks": "Szünetek megjelenítése",
+          "show_lesson_num": "Óraszámok megjelenítése",
           "show_exams_homework": "Dolgozatok és házik",
+          "custom_beta_banner":
+              "BETA • Egyéni órarend (jegyekre és más fülekre nincs hatással)",
+          "custom_edit_btn": "Szerkesztés",
+          "holiday_no_school": "%s — Nincs tanítás ezen a napon",
         },
         "de-DE": {
           "timetable": "Zeitplan",
@@ -34,7 +44,12 @@ extension Localization on String {
           "break": "Pause",
           "full_screen_timetable": "Vollbildfahrplan",
           "show_breaks": "Pausen anzeigen",
+          "show_lesson_num": "Stundennummern anzeigen",
           "show_exams_homework": "Referate und Hausaufgaben",
+          "custom_beta_banner":
+              "BETA • Eigener Stundenplan (gilt nicht für Noten oder andere Tabs)",
+          "custom_edit_btn": "Bearbeiten",
+          "holiday_no_school": "%s — Heute kein Unterricht",
         },
       };
 

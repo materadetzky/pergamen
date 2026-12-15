@@ -160,17 +160,25 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
             }
         }
 
-        // ── Shizuku Privileged API & Auto-Update Channel ──────────────────
+        // ── Privileged API (Shizuku / Porter / Dhizuku / Shevery / Manual ADB) ──
+        ShizukuUpdateManager.init(this)
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             "app.pergamen.students/shizuku"
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getStatus" -> {
-                    result.success(ShizukuUpdateManager.getStatusMap(this))
+                    val backend = call.argument<String>("backend")
+                    thread {
+                        val map = ShizukuUpdateManager.getStatusMap(this, backend)
+                        android.os.Handler(android.os.Looper.getMainLooper()).post {
+                            result.success(map)
+                        }
+                    }
                 }
                 "requestPermission" -> {
-                    ShizukuUpdateManager.requestPermission { granted ->
+                    val backend = call.argument<String>("backend") ?: "shizuku"
+                    ShizukuUpdateManager.requestPermission(this, this, backend) { granted ->
                         result.success(granted)
                     }
                 }
@@ -178,13 +186,15 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     val startHour = call.argument<Int>("startHour") ?: 2
                     val endHour = call.argument<Int>("endHour") ?: 6
-                    ShizukuUpdateManager.syncSchedule(this, enabled, startHour, endHour)
+                    val backend = call.argument<String>("backend")
+                    ShizukuUpdateManager.syncSchedule(this, enabled, startHour, endHour, backend)
                     result.success(true)
                 }
                 "installApk" -> {
                     val path = call.argument<String>("path") ?: ""
+                    val backend = call.argument<String>("backend")
                     thread {
-                        val (ok, msg) = ShizukuUpdateManager.installApkSilently(File(path))
+                        val (ok, msg) = ShizukuUpdateManager.installApkWithBackend(this, File(path), backend)
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             result.success(mapOf("success" to ok, "message" to msg))
                         }
@@ -193,6 +203,17 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        if (ShizukuUpdateManager.onActivityRequestPermissionsResult(requestCode, grantResults)) {
+            return
+        }
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onResume() {

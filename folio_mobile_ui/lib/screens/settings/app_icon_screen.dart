@@ -6,6 +6,16 @@ import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:folio_mobile_ui/screens/settings/app_icon_data.dart';
 import 'package:folio_mobile_ui/screens/settings/app_icon_service.dart';
 import 'package:provider/provider.dart';
+import 'app_icon_screen.i18n.dart';
+
+String _localizedIconName(AppIconOption opt) =>
+    AppIconLocalization('name_${opt.id}').i18n;
+
+String _localizedIconSubtitle(AppIconOption opt) =>
+    AppIconLocalization('sub_${opt.id}').i18n;
+
+String _localizedIconCategory(String cat) =>
+    AppIconLocalization('cat_$cat').i18n;
 
 class MenuAppIcon extends StatelessWidget {
   const MenuAppIcon({
@@ -28,7 +38,7 @@ class MenuAppIcon extends StatelessWidget {
         MaterialPageRoute(builder: (context) => const AppIconScreen()),
       ),
       title: Text(
-        "Alkalmazásikon",
+        "app_icon".i18n,
         style: TextStyle(
           color: AppColors.of(context).text.withValues(alpha: 0.95),
         ),
@@ -43,7 +53,7 @@ class MenuAppIcon extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
-            currentOption.name,
+            _localizedIconName(currentOption),
             style: TextStyle(
               fontSize: 14.0,
               color: AppColors.of(context).text.withValues(alpha: 0.7),
@@ -86,21 +96,24 @@ class _AppIconScreenState extends State<AppIconScreen> {
             .toList();
 
     final categories = <({String id, String label})>[
-      (id: 'all', label: 'Összes (${AppIconData.allIcons.length})'),
+      (
+        id: 'all',
+        label: '${"cat_all".i18n} (${AppIconData.allIcons.length})'
+      ),
       (
         id: 'default',
         label:
-            'Alap (${AppIconData.allIcons.where((i) => i.category == 'default').length})'
+            '${"cat_default".i18n} (${AppIconData.allIcons.where((i) => i.category == 'default').length})'
       ),
       (
         id: 'colors',
         label:
-            'Színek (${AppIconData.allIcons.where((i) => i.category == 'colors').length})'
+            '${"cat_colors".i18n} (${AppIconData.allIcons.where((i) => i.category == 'colors').length})'
       ),
       (
         id: 'special',
         label:
-            'Egyedi (${AppIconData.allIcons.where((i) => i.category == 'special').length})'
+            '${"cat_special".i18n} (${AppIconData.allIcons.where((i) => i.category == 'special').length})'
       ),
     ];
 
@@ -145,7 +158,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                         const SizedBox(width: 12.0),
                         Expanded(
                           child: Text(
-                            "Alkalmazásikon",
+                            "app_icon".i18n,
                             style: TextStyle(
                               fontSize: 26.0,
                               fontWeight: FontWeight.w800,
@@ -252,7 +265,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                       ),
                                       const SizedBox(width: 5.0),
                                       Text(
-                                        "Aktív ikon",
+                                        "active_icon".i18n,
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,
@@ -265,7 +278,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                 ),
                                 const SizedBox(height: 8.0),
                                 Text(
-                                  activeOption.name,
+                                  _localizedIconName(activeOption),
                                   style: TextStyle(
                                     fontSize: 18.0,
                                     fontWeight: FontWeight.w800,
@@ -274,7 +287,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                 ),
                                 const SizedBox(height: 2.0),
                                 Text(
-                                  "${activeOption.categoryName} • ${activeOption.subtitle}",
+                                  "${_localizedIconCategory(activeOption.category)} • ${_localizedIconSubtitle(activeOption)}",
                                   style: TextStyle(
                                     fontSize: 12.5,
                                     fontWeight: FontWeight.w500,
@@ -335,7 +348,9 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                       const SizedBox(width: 12.0),
                                       Expanded(
                                         child: Text(
-                                            "Alkalmazásikon beállítva: ${option.name}"),
+                                          "icon_applied".fill(
+                                              [_localizedIconName(option)]),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -370,7 +385,7 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                     ),
                                     const SizedBox(height: 9.0),
                                     Text(
-                                      option.name,
+                                      _localizedIconName(option),
                                       textAlign: TextAlign.center,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,

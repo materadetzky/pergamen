@@ -9,8 +9,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:folio/api/client.dart';
 import 'package:folio/flavor.dart';
 import 'package:folio/models/release.dart';
+import 'package:folio/models/settings.dart';
 import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/colors/colors.dart';
+import 'package:provider/provider.dart';
 
 class UpdateDialog extends StatefulWidget {
   const UpdateDialog({super.key, required this.release});
@@ -93,11 +95,18 @@ class _UpdateDialogState extends State<UpdateDialog> {
       if (!mounted) return;
       setState(() => _state = _DownloadState.installing);
 
-      // Prefer silent Shizuku installation on Android if permission is already granted
+      // Prefer silent privileged installation (Shizuku / Porter / Dhizuku / Shevery / Manual ADB)
       if (Platform.isAndroid) {
-        final shizuku = await ShizukuService.getStatus();
-        if (shizuku.running && shizuku.granted) {
-          final shizukuRes = await ShizukuService.installApk(file.path);
+        final preferred = mounted
+            ? Provider.of<SettingsProvider>(context, listen: false)
+                .privilegedBackend
+            : 'shizuku';
+        final shizuku = await ShizukuService.getStatus(backend: preferred);
+        if (shizuku.anyBackendGranted) {
+          final shizukuRes = await ShizukuService.installApk(
+            file.path,
+            backend: preferred,
+          );
           if (shizukuRes.success) {
             if (mounted) Navigator.of(context).pop();
             return;

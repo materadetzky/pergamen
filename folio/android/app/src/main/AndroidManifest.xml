@@ -333,7 +333,14 @@
             </intent-filter>
         </service>
 
-        <!-- Shizuku privileged binder provider -->
+        <!-- Shizuku, Porter & Shevery privileged binder providers -->
+        <meta-data
+            android:name="moe.shizuku.client.V3_SUPPORT"
+            android:value="true" />
+        <meta-data
+            android:name="com.hamondev.shevery.client.PRIVILEGED_API_SUPPORT"
+            android:value="true" />
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"
@@ -342,9 +349,48 @@
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
+        <provider
+            android:name="app.pergamen.students.shizuku.PergamenPorterProvider"
+            android:authorities="${applicationId}.porter.api"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <provider
+            android:name="app.pergamen.students.shizuku.PergamenSheveryProvider"
+            android:authorities="${applicationId}.shevery"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true" />
+
     </application>
 
     <meta-data android:name="flutterEmbedding" android:value="2" />
+
+    <!-- ── Package visibility for Privileged API Managers (Android 11+) ── -->
+    <queries>
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="af.shizuku.plus.api" />
+        <package android:name="eu.darken.porter" />
+        <package android:name="com.rosan.dhizuku" />
+        <package android:name="com.hamondev.shevery" />
+        <intent>
+            <action android:name="rikka.shizuku.intent.action.REQUEST_BINDER" />
+        </intent>
+        <intent>
+            <action android:name="moe.shizuku.privileged.api.intent.action.REQUEST_PERMISSION" />
+        </intent>
+        <intent>
+            <action android:name="com.hamondev.shevery.api.action.REQUEST_BINDER" />
+        </intent>
+    </queries>
+
+    <!-- ── Privileged API Permissions ─────────────────────────────────── -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <uses-permission android:name="eu.darken.porter.permission.API" />
+    <uses-permission android:name="com.rosan.dhizuku.permission.API" />
+    <uses-permission android:name="com.hamondev.shevery.permission.PRIVILEGED_API" />
 
     <!-- ── Permissions shared by ALL flavors ──────────────────────────── -->
     <uses-permission android:name="android.permission.INTERNET" />

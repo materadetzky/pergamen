@@ -39,15 +39,17 @@ class SurpriseGrade extends StatefulWidget {
       id: 'preview_grade',
       date: DateTime.now(),
       value: GradeValue(5, 'Jeles', '5', 200),
-      teacher: Teacher.fromString('Teszt Tanár'),
-      description: 'Témazáró dolgozat',
+      teacher: Teacher.fromString('preview_teacher'.i18n),
+      description: 'preview_desc'.i18n,
       type: GradeType.midYear,
       groupId: 'preview',
       subject: GradeSubject(
         id: 'math_preview',
         category: Category(
-            id: 'matematika', description: 'Matematika', name: 'Matematika'),
-        name: 'Matematika',
+            id: 'matematika',
+            description: 'preview_subject'.i18n,
+            name: 'preview_subject'.i18n),
+        name: 'preview_subject'.i18n,
       ),
       mode: Category(id: 'irasbeli', description: 'Írásbeli', name: 'Írásbeli'),
       writeDate: DateTime.now(),
@@ -421,7 +423,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                       duration: const Duration(milliseconds: 250),
                       child: Text(
                         isGift
-                            ? "Koppints a kibontáshoz!"
+                            ? "tap_to_unwrap".i18n
                             : "open_subtitle".i18n,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.85),
@@ -448,7 +450,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                         _buildGradeSummaryCard(context),
                         const SizedBox(height: 22.0),
                         Text(
-                          "Koppints a bezáráshoz",
+                          "tap_to_close".i18n,
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.6),
                             fontSize: 14.0,
@@ -530,7 +532,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                             ),
                             const SizedBox(height: 20.0),
                             Text(
-                              "ÚJ OSZTÁLYZAT",
+                              "new_grade_caps".i18n,
                               style: TextStyle(
                                 fontSize: 16.0,
                                 fontWeight: FontWeight.w800,
@@ -540,7 +542,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                             ),
                             const SizedBox(height: 8.0),
                             Text(
-                              "Koppints a megfordításhoz",
+                              "tap_to_flip".i18n,
                               style: TextStyle(
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
@@ -583,7 +585,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
               if (_revealed) ...[
                 const SizedBox(height: 20.0),
                 Text(
-                  "Koppints a bezáráshoz",
+                  "tap_to_close".i18n,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.65),
                     fontSize: 14.0,
@@ -685,10 +687,10 @@ class _SurpriseGradeState extends State<SurpriseGrade>
               _celebrate();
             },
             icon: const Icon(Icons.auto_fix_high_rounded, color: Colors.white),
-            label: const Text(
-              "Azonnali felfedés",
-              style:
-                  TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+            label: Text(
+              "instant_reveal".i18n,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w700),
             ),
           )
         else
@@ -697,7 +699,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
             child: Padding(
               padding: const EdgeInsets.all(8.0),
               child: Text(
-                "Koppints ide a bezáráshoz",
+                "tap_here_to_close".i18n,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.75),
                   fontSize: 15.0,
@@ -731,7 +733,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
             _buildGradeSummaryCard(context),
             const SizedBox(height: 20.0),
             Text(
-              "Koppints a bezáráshoz",
+              "tap_to_close".i18n,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.7),
                 fontSize: 14.5,
@@ -776,7 +778,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
             ),
             const SizedBox(height: 26.0),
             Text(
-              _spinning ? "Pörgetés..." : "Koppints a pörgetéshez!",
+              _spinning ? "spinning".i18n : "tap_to_spin".i18n,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.88),
                 fontSize: 19.0,
@@ -824,7 +826,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                     ),
                     const SizedBox(height: 14.0),
                     Text(
-                      "Új jegy érkezett",
+                      "new_grade_arrived".i18n,
                       style: TextStyle(
                         fontSize: 20.0,
                         fontWeight: FontWeight.w800,
@@ -833,7 +835,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                     ),
                     const SizedBox(height: 4.0),
                     Text(
-                      "Érintsd meg a megjelenítéshez",
+                      "touch_to_reveal".i18n,
                       style: TextStyle(
                         fontSize: 13.5,
                         fontWeight: FontWeight.w600,
@@ -856,7 +858,7 @@ class _SurpriseGradeState extends State<SurpriseGrade>
                   _buildGradeSummaryCard(context),
                   const SizedBox(height: 20.0),
                   Text(
-                    "Koppints a bezáráshoz",
+                    "tap_to_close".i18n,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.65),
                       fontSize: 14.0,

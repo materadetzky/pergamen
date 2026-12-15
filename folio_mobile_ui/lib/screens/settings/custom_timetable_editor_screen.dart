@@ -6,6 +6,7 @@ import 'package:folio_kreta_api/models/week.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:provider/provider.dart';
+import 'custom_timetable_editor_screen.i18n.dart';
 
 class CustomTimetableEditorScreen extends StatefulWidget {
   const CustomTimetableEditorScreen({super.key});
@@ -21,16 +22,10 @@ class _CustomTimetableEditorScreenState
   late TabController _dayTabController;
   late Map<int, List<CustomTimetableEntry>> _daysMap;
 
-  static const _dayShortNames = ['H', 'K', 'Sze', 'Cs', 'P', 'Szo', 'V'];
-  static const _dayFullNames = [
-    'Hétfő',
-    'Kedd',
-    'Szerda',
-    'Csütörtök',
-    'Péntek',
-    'Szombat',
-    'Vasárnap',
-  ];
+  List<String> get _dayShortNames => List.generate(
+      7, (i) => CustomTimetableLocalization('d_short_${i + 1}').i18n);
+  List<String> get _dayFullNames => List.generate(
+      7, (i) => CustomTimetableLocalization('d_full_${i + 1}').i18n);
 
   @override
   void initState() {
@@ -67,8 +62,8 @@ class _CustomTimetableEditorScreenState
     final lessons = ttProvider.getWeek(Week.current()) ?? const [];
     if (lessons.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Nincs betöltött heti KRÉTA órarend az importáláshoz.'),
+        SnackBar(
+          content: Text('no_kreta_to_import'.i18n),
         ),
       );
       return;
@@ -114,7 +109,7 @@ class _CustomTimetableEditorScreenState
                 id: 'imp_brk_${wd}_$i',
                 isBreak: true,
                 lessonIndex: '',
-                title: 'Szünet',
+                title: 'break_default'.i18n,
                 startHour: cur.endHour,
                 startMinute: cur.endMinute,
                 endHour: nxt.startHour,
@@ -130,8 +125,8 @@ class _CustomTimetableEditorScreenState
     setState(() => _daysMap = imported);
     _persist();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Jelenlegi hét órái és szünetei sikeresen átmásolva!'),
+      SnackBar(
+        content: Text('import_success'.i18n),
       ),
     );
   }
@@ -259,7 +254,7 @@ class _CustomTimetableEditorScreenState
                             children: [
                               Flexible(
                                 child: Text(
-                                  "Egyéni órarend",
+                                  "title".i18n,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
@@ -305,15 +300,16 @@ class _CustomTimetableEditorScreenState
                               _clearDay(_dayTabController.index + 1);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: 'import',
                               child: Row(
                                 children: [
-                                  Icon(Icons.download_rounded, size: 19.0),
-                                  SizedBox(width: 10.0),
+                                  const Icon(Icons.download_rounded,
+                                      size: 19.0),
+                                  const SizedBox(width: 10.0),
                                   Expanded(
-                                    child: Text('Sablon másolása KRÉTA-ból'),
+                                    child: Text('menu_import'.i18n),
                                   ),
                                 ],
                               ),
@@ -322,10 +318,11 @@ class _CustomTimetableEditorScreenState
                               value: 'clear_day',
                               child: Row(
                                 children: [
-                                  Icon(Icons.delete_sweep_rounded, size: 19.0),
-                                  SizedBox(width: 10.0),
+                                  const Icon(Icons.delete_sweep_rounded,
+                                      size: 19.0),
+                                  const SizedBox(width: 10.0),
                                   Expanded(
-                                    child: Text('Kiválasztott nap ürítése'),
+                                    child: Text('menu_clear_day'.i18n),
                                   ),
                                 ],
                               ),
@@ -387,7 +384,7 @@ class _CustomTimetableEditorScreenState
                   const SizedBox(width: 10.0),
                   Expanded(
                     child: Text(
-                      "Figyelem: Az itt megadott órák és szünetek kizárólag az Órarend nézetben érvényesülnek! A Jegyekre, Hiányzásokra és egyéb KRÉTA szekciókra ez nincs hatással.",
+                      "warning_banner".i18n,
                       style: TextStyle(
                         fontSize: 12.2,
                         height: 1.35,
@@ -431,7 +428,8 @@ class _CustomTimetableEditorScreenState
                                     ),
                                     const SizedBox(height: 12.0),
                                     Text(
-                                      "${_dayFullNames[tabIdx]} — még nincs elem",
+                                      "empty_day_title"
+                                          .fill([_dayFullNames[tabIdx]]),
                                       style: TextStyle(
                                         fontSize: 16.0,
                                         fontWeight: FontWeight.w700,
@@ -440,7 +438,7 @@ class _CustomTimetableEditorScreenState
                                     ),
                                     const SizedBox(height: 6.0),
                                     Text(
-                                      "Adj hozzá kézzel tanórákat és szüneteket a lenti gombokkal!",
+                                      "empty_day_sub".i18n,
                                       textAlign: TextAlign.center,
                                       style: TextStyle(
                                         fontSize: 13.0,
@@ -517,8 +515,9 @@ class _CustomTimetableEditorScreenState
                                                 Text(
                                                   item.title.isEmpty
                                                       ? (item.isBreak
-                                                          ? 'Szünet'
-                                                          : 'Névtelen óra')
+                                                          ? 'break_default'.i18n
+                                                          : 'unnamed_lesson'
+                                                              .i18n)
                                                       : item.title,
                                                   maxLines: 1,
                                                   overflow:
@@ -596,9 +595,10 @@ class _CustomTimetableEditorScreenState
                                   ),
                                 ),
                                 icon: const Icon(Icons.add_rounded, size: 20.0),
-                                label: const Text(
-                                  "Tanóra hozzáadása",
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                label: Text(
+                                  "add_lesson_btn".i18n,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ),
@@ -619,9 +619,10 @@ class _CustomTimetableEditorScreenState
                                 ),
                                 icon: const Icon(Icons.local_cafe_rounded,
                                     size: 18.0),
-                                label: const Text(
-                                  "Szünet",
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                label: Text(
+                                  "add_break_btn".i18n,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ),
@@ -746,7 +747,10 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                   child: GestureDetector(
                     onTap: () => setState(() {
                       _isBreak = false;
-                      if (_titleCtrl.text == 'Szünet') _titleCtrl.text = '';
+                      if (_titleCtrl.text == 'Szünet' ||
+                          _titleCtrl.text == 'break_default'.i18n) {
+                        _titleCtrl.text = '';
+                      }
                     }),
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10.0),
@@ -758,7 +762,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        "Tanóra",
+                        "lesson_default".i18n,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: !_isBreak
@@ -774,7 +778,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                     onTap: () => setState(() {
                       _isBreak = true;
                       if (_titleCtrl.text.trim().isEmpty) {
-                        _titleCtrl.text = 'Szünet';
+                        _titleCtrl.text = 'break_default'.i18n;
                       }
                     }),
                     child: Container(
@@ -787,7 +791,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                       ),
                       alignment: Alignment.center,
                       child: Text(
-                        "Szünet",
+                        "break_default".i18n,
                         style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: _isBreak
@@ -830,7 +834,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text("Kezdés",
+                            Text("start_label".i18n,
                                 style: TextStyle(
                                     fontSize: 11.0,
                                     color: cs.onSurfaceVariant)),
@@ -870,7 +874,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text("Befejezés",
+                            Text("end_label".i18n,
                                 style: TextStyle(
                                     fontSize: 11.0,
                                     color: cs.onSurfaceVariant)),
@@ -896,7 +900,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                   width: 96.0,
                   child: _field(
                     controller: _indexCtrl,
-                    label: "Óraszám",
+                    label: "field_lesson_num".i18n,
                     icon: Icons.tag_rounded,
                     keyboardType: TextInputType.number,
                   ),
@@ -905,7 +909,7 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                 Expanded(
                   child: _field(
                     controller: _titleCtrl,
-                    label: "Tantárgy neve",
+                    label: "field_subject".i18n,
                     icon: Icons.book_rounded,
                   ),
                 ),
@@ -914,26 +918,27 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
           else
             _field(
               controller: _titleCtrl,
-              label: "Szünet megnevezése (pl. Ebédszünet)",
+              label: "field_break_name".i18n,
               icon: Icons.local_cafe_rounded,
             ),
 
           if (!_isBreak)
             _field(
               controller: _teacherCtrl,
-              label: "Tanár neve (opcionális)",
+              label: "field_teacher".i18n,
               icon: Icons.person_rounded,
             ),
 
           _field(
             controller: _roomCtrl,
-            label: _isBreak ? "Helyszín (opcionális)" : "Terem (opcionális)",
+            label:
+                _isBreak ? "field_location".i18n : "field_room".i18n,
             icon: Icons.meeting_room_rounded,
           ),
 
           _field(
             controller: _descCtrl,
-            label: "Téma / Megjegyzés (opcionális)",
+            label: "field_desc".i18n,
             icon: Icons.notes_rounded,
           ),
 
@@ -943,7 +948,9 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
             child: FilledButton(
               onPressed: () {
                 final title = _titleCtrl.text.trim().isEmpty
-                    ? (_isBreak ? 'Szünet' : 'Tanóra')
+                    ? (_isBreak
+                        ? 'break_default'.i18n
+                        : 'lesson_default'.i18n)
                     : _titleCtrl.text.trim();
                 Navigator.of(context).pop(
                   widget.initial.copyWith(
@@ -966,9 +973,10 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
                   borderRadius: BorderRadius.circular(16.0),
                 ),
               ),
-              child: const Text(
-                "Mentés",
-                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
+              child: Text(
+                "save".i18n,
+                style: const TextStyle(
+                    fontSize: 15.5, fontWeight: FontWeight.w700),
               ),
             ),
           ),

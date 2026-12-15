@@ -275,7 +275,50 @@ extension SettingsLocalization on String {
           "uncommon": "Uncommon",
           "rare": "Rare",
           "epic": "Epic",
-          "legendary": "Legendary"
+          "legendary": "Legendary",
+          "test_notification_sent": "Test notification sent!",
+          "custom_tt_title": "Custom Timetable",
+          "custom_tt_warn_title": "Custom Timetable (BETA)",
+          "custom_tt_warn_body":
+              "Classes and breaks added manually in the custom timetable only appear on the Timetable tab!\n\nThis setting does NOT apply to Grades, Absences, Exams, or any other KRÉTA section.",
+          "school_breaks_title": "Breaks & Holidays",
+          "school_breaks_sub_empty":
+              "Add school breaks & days off with reminders and celebrations",
+          "school_breaks_sub_count": "%s breaks / holidays configured",
+          "priv_choose_method": "PRIVILEGED BACKEND",
+          "priv_backend_shizuku": "Shizuku",
+          "priv_backend_porter": "Porter",
+          "priv_backend_dhizuku": "Dhizuku",
+          "priv_backend_shevery": "Shivery",
+          "priv_backend_manual": "Manual ADB",
+          "priv_access_title": "%s Access",
+          "priv_status_granted": "Active & authorized",
+          "priv_status_running_tap": "Running — tap to allow access",
+          "priv_status_not_running": "%s is not running on this device",
+          "priv_not_running_title": "%s is not running",
+          "priv_not_running_body":
+              "To enable silent background auto-updates, start %s (via Wireless Debugging, ADB, or Root/Device Owner), then tap here again to open the permission prompt!",
+          "priv_download_btn": "Get %s",
+          "priv_perm_granted_snack": "%s access granted!",
+          "priv_perm_denied_snack": "%s access denied.",
+          "priv_grant_first_snack":
+              "Please grant %s access (or start Manual ADB service) first!",
+          "priv_manual_title": "Manual ADB Background Service",
+          "priv_manual_active": "Background service is running (UID %s)",
+          "priv_manual_inactive":
+              "Not running — run the ADB command below from your computer",
+          "priv_manual_desc":
+              "Run this command once from your PC via ADB. Once started, the service keeps itself alive in the background until your phone restarts.",
+          "priv_copy_cmd": "Copy ADB Command",
+          "priv_cmd_copied": "ADB command copied to clipboard!",
+          "priv_check_status": "Refresh Status",
+          "priv_view_tutorial": "View Tutorial",
+          "priv_auto_update_title": "Scheduled Auto-Update",
+          "priv_auto_update_sub":
+              "Silent install on Wi-Fi when charging or battery > 20%",
+          "priv_window_title": "Update Timeframe",
+          "priv_window_start": "Timeframe Start (hour)",
+          "priv_window_end": "Timeframe End (hour)"
         },
         "hu-HU": {
           "heads_up": "Figyelem!",
@@ -550,7 +593,50 @@ extension SettingsLocalization on String {
           "uncommon": "Nem gyakori",
           "rare": "Ritka",
           "epic": "Epikus",
-          "legendary": "Legendás"
+          "legendary": "Legendás",
+          "test_notification_sent": "Teszt értesítés elküldve!",
+          "custom_tt_title": "Egyéni órarend",
+          "custom_tt_warn_title": "Egyéni órarend (BETA)",
+          "custom_tt_warn_body":
+              "Az egyéni órarendben kézzel felvett tanórák és szünetek kizárólag az Órarend fülön jelennek meg!\n\nEz a beállítás NEM érvényesül a Jegyeknél, Hiányzásoknál, Számonkéréseknél vagy bármely más KRÉTA szekcióban.",
+          "school_breaks_title": "Szünetek és szünnapok",
+          "school_breaks_sub_empty":
+              "Téli/tavaszi szünetek, szünnapok, emlékeztető és ünneplés",
+          "school_breaks_sub_count": "%s szünet / szünnap beállítva",
+          "priv_choose_method": "HÁTTÉRSZOLGÁLTATÁS MÓDJA",
+          "priv_backend_shizuku": "Shizuku",
+          "priv_backend_porter": "Porter",
+          "priv_backend_dhizuku": "Dhizuku",
+          "priv_backend_shevery": "Shivery",
+          "priv_backend_manual": "Manuális ADB",
+          "priv_access_title": "%s hozzáférés",
+          "priv_status_granted": "Aktív és engedélyezve",
+          "priv_status_running_tap": "Fut — koppints az engedélyezéshez",
+          "priv_status_not_running": "%s nem fut a készüléken",
+          "priv_not_running_title": "%s nem fut",
+          "priv_not_running_body":
+              "A háttérbeli csendes automatikus frissítéshez indítsd el a(z) %s alkalmazást (Vezeték nélküli hibakeresés, ADB vagy Root módban), majd koppints újra ide az engedélykérő ablak megnyitásához!",
+          "priv_download_btn": "%s letöltése",
+          "priv_perm_granted_snack": "%s hozzáférés engedélyezve!",
+          "priv_perm_denied_snack": "%s hozzáférés megtagadva.",
+          "priv_grant_first_snack":
+              "Előbb engedélyezd a(z) %s hozzáférést (vagy indítsd el az ADB szolgáltatást)!",
+          "priv_manual_title": "Manuális ADB háttérszolgáltatás",
+          "priv_manual_active": "A háttérszolgáltatás fut (UID %s)",
+          "priv_manual_inactive":
+              "Nem fut — futtasd az alábbi ADB parancsot számítógépről",
+          "priv_manual_desc":
+              "Futtasd egyszer ezt a parancsot PC-ről ADB-n keresztül! Elindítás után a telefon újraindításáig magától életben marad a háttérben.",
+          "priv_copy_cmd": "ADB parancs másolása",
+          "priv_cmd_copied": "ADB parancs a vágólapra másolva!",
+          "priv_check_status": "Állapot frissítése",
+          "priv_view_tutorial": "Útmutató megnyitása",
+          "priv_auto_update_title": "Ütemezett automatikus frissítés",
+          "priv_auto_update_sub":
+              "Wi-Fi + (töltés vagy >20% akku) esetén csendes telepítés",
+          "priv_window_title": "Frissítési időablak",
+          "priv_window_start": "Időablak kezdete (óra)",
+          "priv_window_end": "Időablak vége (óra)"
         },
         "de-DE": {
           "heads_up": "Achtung!",
@@ -827,7 +913,50 @@ extension SettingsLocalization on String {
           "uncommon": "Ungewöhnlich",
           "rare": "Selten",
           "epic": "Episch",
-          "legendary": "Legendär"
+          "legendary": "Legendär",
+          "test_notification_sent": "Testbenachrichtigung gesendet!",
+          "custom_tt_title": "Eigener Stundenplan",
+          "custom_tt_warn_title": "Eigener Stundenplan (BETA)",
+          "custom_tt_warn_body":
+              "Manuell hinzugefügte Stunden und Pausen im eigenen Stundenplan werden nur im Tab Stundenplan angezeigt!\n\nDiese Einstellung gilt NICHT für Noten, Fehlzeiten, Prüfungen oder andere KRÉTA-Bereiche.",
+          "school_breaks_title": "Ferien & Freie Tage",
+          "school_breaks_sub_empty":
+              "Schulferien und freie Tage mit Erinnerungen und Konfetti",
+          "school_breaks_sub_count": "%s Ferien / freie Tage eingerichtet",
+          "priv_choose_method": "PRIVILEGIERTER DIENST",
+          "priv_backend_shizuku": "Shizuku",
+          "priv_backend_porter": "Porter",
+          "priv_backend_dhizuku": "Dhizuku",
+          "priv_backend_shevery": "Shivery",
+          "priv_backend_manual": "Manuelles ADB",
+          "priv_access_title": "%s-Zugriff",
+          "priv_status_granted": "Aktiv & autorisiert",
+          "priv_status_running_tap": "Läuft — tippen zum Erlauben",
+          "priv_status_not_running": "%s läuft nicht auf diesem Gerät",
+          "priv_not_running_title": "%s läuft nicht",
+          "priv_not_running_body":
+              "Für stille Hintergrund-Updates starten Sie bitte %s (über Kabelloses Debugging, ADB oder Root) und tippen Sie anschließend erneut hier!",
+          "priv_download_btn": "%s herunterladen",
+          "priv_perm_granted_snack": "%s-Zugriff gewährt!",
+          "priv_perm_denied_snack": "%s-Zugriff verweigert.",
+          "priv_grant_first_snack":
+              "Bitte erlauben Sie zuerst den %s-Zugriff (oder starten Sie den ADB-Dienst)!",
+          "priv_manual_title": "Manueller ADB-Hintergrunddienst",
+          "priv_manual_active": "Hintergrunddienst läuft (UID %s)",
+          "priv_manual_inactive":
+              "Läuft nicht — ADB-Befehl vom Computer ausführen",
+          "priv_manual_desc":
+              "Führen Sie diesen Befehl einmalig per ADB am PC aus. Nach dem Start hält sich der Dienst bis zum nächsten Neustart des Telefons selbst aktiv.",
+          "priv_copy_cmd": "ADB-Befehl kopieren",
+          "priv_cmd_copied": "ADB-Befehl in die Zwischenablage kopiert!",
+          "priv_check_status": "Status prüfen",
+          "priv_view_tutorial": "Anleitung öffnen",
+          "priv_auto_update_title": "Geplantes Auto-Update",
+          "priv_auto_update_sub":
+              "Stille Installation im WLAN beim Laden oder Akku > 20%",
+          "priv_window_title": "Update-Zeitfenster",
+          "priv_window_start": "Zeitfenster Beginn (Stunde)",
+          "priv_window_end": "Zeitfenster Ende (Stunde)"
         },
       };
 

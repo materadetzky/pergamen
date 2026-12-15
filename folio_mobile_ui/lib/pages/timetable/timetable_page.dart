@@ -22,6 +22,7 @@ import 'package:folio_mobile_ui/screens/navigation/navigation_route_handler.dart
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
 import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio_mobile_ui/screens/settings/custom_timetable_editor_screen.dart';
+import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -512,6 +513,65 @@ class TimetablePageState extends State<TimetablePage>
               ),
             ),
           ),
+          // ─── Selected Day School Break / Holiday Banner ────────────────
+          if (activeDays != null &&
+              activeDays.isNotEmpty &&
+              _tabController.length == activeDays.length)
+            ListenableBuilder(
+              listenable: _tabController,
+              builder: (context, _) {
+                final idx =
+                    _tabController.index.clamp(0, activeDays.length - 1);
+                final dayDate = activeDays[idx].first.date;
+                final dayBreak =
+                    settingsProvider.schoolBreaks.breakForDate(dayDate);
+                if (dayBreak == null) return const SizedBox.shrink();
+                final cs = Theme.of(context).colorScheme;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 2.0),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.of(context, rootNavigator: true).push(
+                        MaterialPageRoute(
+                            builder: (_) => const SchoolBreaksScreen()),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0, vertical: 10.0),
+                      decoration: BoxDecoration(
+                        color: cs.secondaryContainer,
+                        borderRadius: BorderRadius.circular(16.0),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(dayBreak.emoji,
+                              style: const TextStyle(fontSize: 18.0)),
+                          const SizedBox(width: 10.0),
+                          Expanded(
+                            child: Text(
+                              "holiday_no_school"
+                                  .i18n
+                                  .fill([dayBreak.name]),
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: cs.onSecondaryContainer,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18.0,
+                            color: cs.onSecondaryContainer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
           // ─── BETA Custom Timetable Notice & Quick Edit Bar ─────────────
           if (isCustomMode)
             Padding(
@@ -536,7 +596,7 @@ class TimetablePageState extends State<TimetablePage>
                     const SizedBox(width: 8.0),
                     Expanded(
                       child: Text(
-                        "BETA • Egyéni órarend (jegyekre és más fülekre nincs hatással)",
+                        "custom_beta_banner".i18n,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -564,7 +624,7 @@ class TimetablePageState extends State<TimetablePage>
                           borderRadius: BorderRadius.circular(10.0),
                         ),
                         child: Text(
-                          "Szerkesztés",
+                          "custom_edit_btn".i18n,
                           style: TextStyle(
                             fontSize: 11.5,
                             fontWeight: FontWeight.w700,

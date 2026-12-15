@@ -12,6 +12,7 @@ import 'package:animated_list_plus/animated_list_plus.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/api/providers/sync.dart';
 import 'package:confetti/confetti.dart';
+import 'package:folio/models/school_break.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio_kreta_api/providers/absence_provider.dart';
 import 'package:folio_kreta_api/providers/event_provider.dart';
@@ -29,6 +30,9 @@ import 'package:folio_mobile_ui/common/widgets/update/update_tile.dart';
 import 'package:folio_mobile_ui/pages/home/live_card/live_card.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
 import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
+import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.dart';
+import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.i18n.dart'
+    as breaks_i18n;
 import 'package:flutter/material.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
 import 'package:provider/provider.dart';
@@ -178,9 +182,48 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
     updateProvider = Provider.of<UpdateProvider>(context);
     _liveCard = Provider.of<LiveCardProvider>(context);
     gradeProvider = Provider.of<GradeProvider>(context);
+    timetableProvider = Provider.of<TimetableProvider>(context);
     if (_liveCard.show != _lastLiveCardShow) {
       _lastLiveCardShow = _liveCard.show;
       _liveCardAnimation.animateTo(_liveCard.show ? 1.0 : 0.0);
+    }
+
+    final now = DateTime.now();
+    final evaluatedBreak = settings.schoolBreaks.evaluateCurrent(
+      now: now,
+      hasRemainingLessonsBefore: (breakStart) =>
+          SchoolBreakNotifierHelper.hasRemainingLessonsBefore(
+        now: now,
+        breakStartDate: breakStart,
+        settings: settings,
+        timetableProvider: timetableProvider,
+      ),
+      upcomingPreviewWindowDays: 10,
+    );
+
+    if (evaluatedBreak != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        SchoolBreakNotifierHelper.checkAndSendBreakNotifications(
+          settings: settings,
+          evaluated: evaluatedBreak,
+        );
+      });
+
+      if (evaluatedBreak.schoolBreak.celebrate &&
+          (evaluatedBreak.phase == ActiveBreakPhase.inBreak ||
+              evaluatedBreak.phase ==
+                  ActiveBreakPhase.noMoreLessonsBreakStarted)) {
+        final confettiKey =
+            'break_confetti_${evaluatedBreak.schoolBreak.id}_${now.year}_${now.month}_${now.day}';
+        if (NavigationScreen.of(context)?.init(confettiKey) ?? false) {
+          _confettiController ??=
+              ConfettiController(duration: const Duration(seconds: 2));
+          Future.delayed(const Duration(milliseconds: 550), () {
+            if (mounted) _confettiController?.play();
+          });
+        }
+      }
     }
 
     setGreeting();
@@ -341,6 +384,18 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics()),
                   headerSliverBuilder: (context, _) => [
+                    if (evaluatedBreak != null)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding:
+                              const EdgeInsets.fromLTRB(24.0, 12.0, 24.0, 2.0),
+                          child: _buildSchoolBreakBanner(
+                            context,
+                            evaluatedBreak,
+                            localeCode,
+                          ),
+                        ),
+                      ),
                     AnimatedBuilder(
                       animation: _liveCardAnimation,
                       builder: (context, child) {
@@ -495,6 +550,121 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSchoolBreakBanner(
+    BuildContext context,
+    EvaluatedBreakState state,
+    String localeCode,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final b = state.schoolBreak;
+    final isCelebration = state.phase == ActiveBreakPhase.inBreak ||
+        state.phase == ActiveBreakPhase.noMoreLessonsBreakStarted;
+    final dateFmt = DateFormat('MMM d.', localeCode);
+    final rangeStr = b.isSingleDay
+        ? dateFmt.format(b.startDate)
+        : '${dateFmt.format(b.startDate)} – ${dateFmt.format(b.endDate)}';
+
+    String title;
+    String subtitle;
+    if (state.phase == ActiveBreakPhase.inBreak) {
+      title = '${b.emoji} ${b.name}';
+      subtitle = state.daysLeftInBreak <= 1
+          ? breaks_i18n.SchoolBreaksLocalization('last_day_of_break').i18n
+          : breaks_i18n.SchoolBreaksLocalization('home_in_break_sub')
+              .fill([state.daysLeftInBreak.toString()]);
+    } else if (state.phase == ActiveBreakPhase.noMoreLessonsBreakStarted) {
+      title = breaks_i18n.SchoolBreaksLocalization('home_no_lessons_title')
+          .fill(['${b.emoji} ${b.name}']);
+      subtitle = breaks_i18n.SchoolBreaksLocalization('home_no_lessons_sub').i18n;
+    } else {
+      title = '${b.emoji} ${b.name}';
+      subtitle = state.daysUntilStart == 1
+          ? '${breaks_i18n.SchoolBreaksLocalization('starts_tomorrow').i18n} ($rangeStr)'
+          : breaks_i18n.SchoolBreaksLocalization('home_upcoming_sub').fill([
+              state.daysUntilStart.toString(),
+              rangeStr,
+            ]);
+    }
+
+    return Material(
+      color: isCelebration
+          ? cs.secondaryContainer
+          : cs.surfaceContainerHighest.withValues(alpha: 0.6),
+      borderRadius: BorderRadius.circular(20.0),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20.0),
+        onTap: () {
+          performHapticFeedback(settings.vibrate);
+          Navigator.of(context, rootNavigator: true).push(
+            MaterialPageRoute(builder: (_) => const SchoolBreaksScreen()),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15.0, vertical: 12.0),
+          child: Row(
+            children: [
+              Container(
+                width: 40.0,
+                height: 40.0,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: (isCelebration ? cs.surface : cs.secondaryContainer)
+                      .withValues(alpha: 0.75),
+                  borderRadius: BorderRadius.circular(13.0),
+                ),
+                child: Text(
+                  isCelebration && b.celebrate ? '🎉' : b.emoji,
+                  style: const TextStyle(fontSize: 20.0),
+                ),
+              ),
+              const SizedBox(width: 12.0),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: isCelebration
+                            ? cs.onSecondaryContainer
+                            : cs.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2.0),
+                    Text(
+                      subtitle,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w500,
+                        color: isCelebration
+                            ? cs.onSecondaryContainer.withValues(alpha: 0.82)
+                            : cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 20.0,
+                color: isCelebration
+                    ? cs.onSecondaryContainer.withValues(alpha: 0.7)
+                    : cs.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

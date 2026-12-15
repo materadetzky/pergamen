@@ -81,13 +81,17 @@ const settingsDB = DatabaseStruct("settings", {
   "navbar_style": String,
   // surprise grade opening animation style
   "surprise_grade_style": String,
-  // shizuku privileged auto-update scheduling
+  // shizuku / porter / dhizuku / shevery / manual_adb privileged auto-update scheduling
   "shizuku_auto_update": int,
   "shizuku_start_hour": int,
   "shizuku_end_hour": int,
+  "privileged_backend": String,
   // BETA manual custom timetable
   "custom_timetable_enabled": int,
   "custom_timetable_json": String,
+  // custom school breaks & holidays
+  "school_breaks_json": String,
+  "school_breaks_notified_json": String,
   // home dashboard widget layout (JSON-encoded list)
   "home_layout": String,
 });

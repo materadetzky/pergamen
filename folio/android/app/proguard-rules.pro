@@ -5,8 +5,11 @@
 -keep class com.shockwave.**
 -keep class rikka.shizuku.** { *; }
 -keep class moe.shizuku.** { *; }
+-keep class com.rosan.dhizuku.** { *; }
+-keep class app.pergamen.students.shizuku.** { *; }
 -dontwarn rikka.shizuku.**
 -dontwarn moe.shizuku.**
+-dontwarn com.rosan.dhizuku.**
 
 -dontwarn com.stripe.android.pushProvisioning.PushProvisioningActivity$g
 -dontwarn com.stripe.android.pushProvisioning.PushProvisioningActivityStarter$Args

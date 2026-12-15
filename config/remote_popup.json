@@ -1,9 +1,9 @@
 {
-  "id": "update_v1_2_24",
+  "id": "update_v1_2_25",
   "enabled": false,
   "title": "🎉 Új Pergamen verzió elérhető!",
-  "message": "Megjelent a Pergamen v1.2.24!",
-  "tag": "v1.2.24",
+  "message": "Megjelent a Pergamen v1.2.25!",
+  "tag": "v1.2.25",
   "platform": "all",
   "force_update": false,
   "buttons": [

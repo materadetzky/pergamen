@@ -8,6 +8,7 @@ import 'package:folio/models/config.dart';
 import 'package:folio/models/custom_timetable.dart';
 import 'package:folio/models/home_layout.dart';
 import 'package:folio/models/icon_pack.dart';
+import 'package:folio/models/school_break.dart';
 import 'package:folio/theme/colors/accent.dart';
 import 'package:folio/theme/colors/dark_mobile.dart';
 import 'package:flutter/material.dart';
@@ -136,13 +137,17 @@ class SettingsProvider extends ChangeNotifier {
   String _navbarStyle;
   // surprise grade opening animation style
   String _surpriseGradeStyle;
-  // shizuku auto-update scheduling
+  // shizuku / porter / dhizuku / shevery / manual_adb auto-update scheduling
   bool _shizukuAutoUpdate;
   int _shizukuStartHour;
   int _shizukuEndHour;
+  String _privilegedBackend;
   // BETA custom manual timetable
   bool _customTimetableEnabled;
   String _customTimetableJson;
+  // custom school breaks & holidays
+  String _schoolBreaksJson;
+  String _schoolBreaksNotifiedJson;
   // home layout (JSON-encoded list of HomeWidgetItem)
   String _homeLayout;
 
@@ -238,8 +243,11 @@ class SettingsProvider extends ChangeNotifier {
     bool shizukuAutoUpdate = false,
     int shizukuStartHour = 2,
     int shizukuEndHour = 6,
+    String privilegedBackend = 'shizuku',
     bool customTimetableEnabled = false,
     String customTimetableJson = '{}',
+    String schoolBreaksJson = '[]',
+    String schoolBreaksNotifiedJson = '{}',
     String homeLayout = '',
   })  : _database = database,
         _language = language,
@@ -332,8 +340,11 @@ class SettingsProvider extends ChangeNotifier {
         _shizukuAutoUpdate = shizukuAutoUpdate,
         _shizukuStartHour = shizukuStartHour,
         _shizukuEndHour = shizukuEndHour,
+        _privilegedBackend = privilegedBackend,
         _customTimetableEnabled = customTimetableEnabled,
         _customTimetableJson = customTimetableJson,
+        _schoolBreaksJson = schoolBreaksJson,
+        _schoolBreaksNotifiedJson = schoolBreaksNotifiedJson,
         _homeLayout = homeLayout;
 
   factory SettingsProvider.fromMap(Map map,
@@ -449,8 +460,11 @@ class SettingsProvider extends ChangeNotifier {
       shizukuAutoUpdate: (map['shizuku_auto_update'] ?? 0) == 1,
       shizukuStartHour: map['shizuku_start_hour'] ?? 2,
       shizukuEndHour: map['shizuku_end_hour'] ?? 6,
+      privilegedBackend: map['privileged_backend'] ?? 'shizuku',
       customTimetableEnabled: (map['custom_timetable_enabled'] ?? 0) == 1,
       customTimetableJson: map['custom_timetable_json'] ?? '{}',
+      schoolBreaksJson: map['school_breaks_json'] ?? '[]',
+      schoolBreaksNotifiedJson: map['school_breaks_notified_json'] ?? '{}',
       homeLayout: map['home_layout'] ?? '',
     );
   }
@@ -550,8 +564,11 @@ class SettingsProvider extends ChangeNotifier {
       "shizuku_auto_update": _shizukuAutoUpdate ? 1 : 0,
       "shizuku_start_hour": _shizukuStartHour,
       "shizuku_end_hour": _shizukuEndHour,
+      "privileged_backend": _privilegedBackend,
       "custom_timetable_enabled": _customTimetableEnabled ? 1 : 0,
       "custom_timetable_json": _customTimetableJson,
+      "school_breaks_json": _schoolBreaksJson,
+      "school_breaks_notified_json": _schoolBreaksNotifiedJson,
       "home_layout": _homeLayout,
     };
   }
@@ -758,14 +775,30 @@ class SettingsProvider extends ChangeNotifier {
   String get navbarStyle =>
       validNavbarStyles.contains(_navbarStyle) ? _navbarStyle : 'floating';
 
+  static const Set<String> validPrivilegedBackends = {
+    'shizuku',
+    'porter',
+    'dhizuku',
+    'shevery',
+    'manual_adb',
+  };
+
   String get surpriseGradeStyle => _surpriseGradeStyle;
   bool get shizukuAutoUpdate => _shizukuAutoUpdate;
   int get shizukuStartHour => _shizukuStartHour;
   int get shizukuEndHour => _shizukuEndHour;
+  String get privilegedBackend =>
+      validPrivilegedBackends.contains(_privilegedBackend)
+          ? _privilegedBackend
+          : 'shizuku';
   bool get customTimetableEnabled => _customTimetableEnabled;
   String get customTimetableJson => _customTimetableJson;
   CustomTimetableData get customTimetable =>
       CustomTimetableData.fromJsonString(_customTimetableJson);
+  String get schoolBreaksJson => _schoolBreaksJson;
+  String get schoolBreaksNotifiedJson => _schoolBreaksNotifiedJson;
+  SchoolBreaksData get schoolBreaks =>
+      SchoolBreaksData.fromJsonString(_schoolBreaksJson);
 
   HomeLayout get homeLayout => HomeLayout.fromJson(_homeLayout);
 
@@ -857,8 +890,11 @@ class SettingsProvider extends ChangeNotifier {
     bool? shizukuAutoUpdate,
     int? shizukuStartHour,
     int? shizukuEndHour,
+    String? privilegedBackend,
     bool? customTimetableEnabled,
     String? customTimetableJson,
+    String? schoolBreaksJson,
+    String? schoolBreaksNotifiedJson,
     String? homeLayoutJson,
   }) async {
     if (language != null && language != _language) _language = language;
@@ -1133,6 +1169,10 @@ class SettingsProvider extends ChangeNotifier {
     if (shizukuEndHour != null && shizukuEndHour != _shizukuEndHour) {
       _shizukuEndHour = shizukuEndHour;
     }
+    if (privilegedBackend != null &&
+        privilegedBackend != _privilegedBackend) {
+      _privilegedBackend = privilegedBackend;
+    }
     if (customTimetableEnabled != null &&
         customTimetableEnabled != _customTimetableEnabled) {
       _customTimetableEnabled = customTimetableEnabled;
@@ -1140,6 +1180,13 @@ class SettingsProvider extends ChangeNotifier {
     if (customTimetableJson != null &&
         customTimetableJson != _customTimetableJson) {
       _customTimetableJson = customTimetableJson;
+    }
+    if (schoolBreaksJson != null && schoolBreaksJson != _schoolBreaksJson) {
+      _schoolBreaksJson = schoolBreaksJson;
+    }
+    if (schoolBreaksNotifiedJson != null &&
+        schoolBreaksNotifiedJson != _schoolBreaksNotifiedJson) {
+      _schoolBreaksNotifiedJson = schoolBreaksNotifiedJson;
     }
     if (homeLayoutJson != null && homeLayoutJson != _homeLayout) {
       _homeLayout = homeLayoutJson;
@@ -1261,10 +1308,13 @@ class SettingsProvider extends ChangeNotifier {
           : map['shizuku_auto_update'] == 1,
       shizukuStartHour: map['shizuku_start_hour'],
       shizukuEndHour: map['shizuku_end_hour'],
+      privilegedBackend: map['privileged_backend'],
       customTimetableEnabled: map['custom_timetable_enabled'] == null
           ? null
           : map['custom_timetable_enabled'] == 1,
       customTimetableJson: map['custom_timetable_json'],
+      schoolBreaksJson: map['school_breaks_json'],
+      schoolBreaksNotifiedJson: map['school_breaks_notified_json'],
     );
   }
 

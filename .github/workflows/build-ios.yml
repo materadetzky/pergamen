@@ -91,7 +91,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-standard/Payload/Runner.app
 
           cd build-ipa-standard
-          zip -qry -9 ../output/Pergamen-1.2.24.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.25.ipa Payload
           cd ..
 
           # -------------------------------------------------------------
@@ -115,7 +115,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-full/Payload/Runner.app
 
           cd build-ipa-full
-          zip -qry -9 ../output/Pergamen-1.2.24-TrollStore.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.25-TrollStore.ipa Payload
           cd ..
 
           ls -lh output/
@@ -123,7 +123,7 @@ jobs:
       - name: Upload IPA Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.24-iOS
+          name: Pergamen-1.2.25-iOS
           path: output/*.ipa
           retention-days: 14
 
@@ -194,13 +194,13 @@ jobs:
           cd folio
           flutter build apk --release --flavor github
           mkdir -p ../output-apk
-          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.24.apk
+          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.25.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.24-Android
-          path: output-apk/Pergamen-1.2.24.apk
+          name: Pergamen-1.2.25-Android
+          path: output-apk/Pergamen-1.2.25.apk
           retention-days: 14
 
   create-release:
@@ -215,7 +215,7 @@ jobs:
       - name: Download Android APK Artifact
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.24-Android
+          name: Pergamen-1.2.25-Android
           path: release-assets/
 
       - name: Download iOS IPA Artifacts
@@ -223,7 +223,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.24-iOS
+          name: Pergamen-1.2.25-iOS
           path: release-assets/
 
       - name: List Release Assets
@@ -233,16 +233,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.2.24"
-          TITLE="Pergamen v1.2.24"
-          NOTES="## ✨ Újdonságok a Pergamen v1.2.24 kiadásban
+          TAG="v1.2.25"
+          TITLE="Pergamen v1.2.25"
+          NOTES="## ✨ Újdonságok a Pergamen v1.2.25 kiadásban
 
-          - 🧭 **6 választható Material 3 Expressive Navbar stílus**: Lebegő, Rögzített (résmentes), Bal felső kapszula, valamint 3 új stílus: **Kinyíló FAB menü**, **Összekapcsolt gombok** és **Alakváltó eszköztár** — plusz javítva a Jegyek összátlag elhelyezése.
-          - 🛡️ **Shizuku hozzáférés & Ütemezett automatikus frissítés (Android)**: Külön beállítási szekció csendes háttérbeli frissítéshez a választott időintervallumban (Wi-Fi + töltés vagy >20% akkumulátor esetén), valamint megszüntetve a régi duplikált frissítési ablak.
-          - 🔔 **Működő értesítések & Teszt gomb**: Új jegyek, hiányzások, üzenetek és órarend-változások automatikus és háttérbeli értesítései (Android 13+ engedélykezeléssel).
-          - 🎁 **6 meglepetés jegy nyitási effektus + Előnézet**: Hátizsák, Ajándékdoboz, 3D Kártyafordítás, interaktív Kaparós sorsjegy, Pörgetés és Material You felvillanás.
-          - 🎨 **6 tantárgy ikoncsomag & Megújult Alkalmazásikon-választó**: Egységes Material You fejléc és keretmentes kártyák.
-          - 📅 **Egyéni órarend szerkesztő (BETA)**: Manuálisan felvehető tanórák és szünetek minden részlettel (kizárólag az Órarend nézetben)."
+          - 🛡️ **5 választható háttérszolgáltatás (Android)**: **Shizuku** (hivatalos logóval és közvetlen engedélykérő felugró ablakkal!), **Porter**, **Dhizuku**, **Shivery (Shevery)**, valamint **Manuális ADB indítás** (önfenntartó háttérszolgáltatás + útmutató gomb a [/manual-start](https://pergamen-web.vercel.app/manual-start) oldalhoz).
+          - ❄️ **Szünetek és szünnapok (Új!)**: Felvehető tanítási szünetek és szünnapok (pl. Téli szünet dec. 18. – jan. 5.), egyéni emlékeztetővel, visszaszámlálóval, konfettis ünnepléssel, és automatikus jelzéssel, amikor véget ér az utolsó órád a szünet előtt!
+          - 🌍 **Teljes többnyelvűség (Magyar, Angol, Német)**: Minden új menü, alkalmazásikon-választó, meglepetés jegy effektus, egyéni órarend szerkesztő és háttérszolgáltatás beállítás teljes fordítást kapott."
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"
