@@ -132,6 +132,9 @@ class SettingsScreenState extends State<SettingsScreen>
     if (mounted) setState(() => _shizukuStatus = st);
   }
 
+  String _sFill(String key, List<Object> params) =>
+      SettingsLocalization(SettingsLocalization(key).i18n).fill(params);
+
   String _privilegedBackendLabel(String backend) {
     switch (backend) {
       case 'porter':
@@ -1369,8 +1372,8 @@ class SettingsScreenState extends State<SettingsScreen>
                 Text(
                   settings.schoolBreaks.items.isEmpty
                       ? "school_breaks_sub_empty".i18n
-                      : "school_breaks_sub_count"
-                          .fill([settings.schoolBreaks.items.length.toString()]),
+                      : _sFill("school_breaks_sub_count",
+                          [settings.schoolBreaks.items.length.toString()]),
                   style: TextStyle(
                     fontSize: 11.8,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -2797,13 +2800,13 @@ class SettingsScreenState extends State<SettingsScreen>
                                       backend: bId, size: 26.0),
                                   const SizedBox(width: 10.0),
                                   Expanded(
-                                    child: Text('priv_not_running_title'
-                                        .fill([bLabel])),
+                                    child: Text(_sFill(
+                                        'priv_not_running_title', [bLabel])),
                                   ),
                                 ],
                               ),
                               content: Text(
-                                'priv_not_running_body'.fill([bLabel]),
+                                _sFill('priv_not_running_body', [bLabel]),
                               ),
                               actions: [
                                 TextButton(
@@ -2819,7 +2822,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                     );
                                   },
                                   child: Text(
-                                      'priv_download_btn'.fill([bLabel])),
+                                      _sFill('priv_download_btn', [bLabel])),
                                 ),
                               ],
                             ),
@@ -2834,8 +2837,8 @@ class SettingsScreenState extends State<SettingsScreen>
                             behavior: SnackBarBehavior.floating,
                             content: Text(
                               granted
-                                  ? 'priv_perm_granted_snack'.fill([bLabel])
-                                  : 'priv_perm_denied_snack'.fill([bLabel]),
+                                  ? _sFill('priv_perm_granted_snack', [bLabel])
+                                  : _sFill('priv_perm_denied_snack', [bLabel]),
                             ),
                           ),
                         );
@@ -2851,7 +2854,7 @@ class SettingsScreenState extends State<SettingsScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'priv_access_title'.fill([bLabel]),
+                          _sFill('priv_access_title', [bLabel]),
                           style: TextStyle(color: titleColor),
                         ),
                         Text(
@@ -2859,7 +2862,7 @@ class SettingsScreenState extends State<SettingsScreen>
                               ? 'priv_status_granted'.i18n
                               : (bInfo.running
                                   ? 'priv_status_running_tap'.i18n
-                                  : 'priv_status_not_running'.fill([bLabel])),
+                                  : _sFill('priv_status_not_running', [bLabel])),
                           style: TextStyle(
                             fontSize: 12.0,
                             color: bInfo.granted
@@ -2915,8 +2918,8 @@ class SettingsScreenState extends State<SettingsScreen>
                                   ),
                                   Text(
                                     mInfo.running
-                                        ? 'priv_manual_active'
-                                            .fill([mInfo.uid.toString()])
+                                        ? _sFill('priv_manual_active',
+                                            [mInfo.uid.toString()])
                                         : 'priv_manual_inactive'.i18n,
                                     style: TextStyle(
                                       fontSize: 12.0,
@@ -3036,8 +3039,8 @@ class SettingsScreenState extends State<SettingsScreen>
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         behavior: SnackBarBehavior.floating,
-                        content: Text('priv_grant_first_snack'
-                            .fill([_privilegedBackendLabel(bId)])),
+                        content: Text(_sFill('priv_grant_first_snack',
+                            [_privilegedBackendLabel(bId)])),
                       ),
                     );
                   }
@@ -3084,8 +3087,8 @@ class SettingsScreenState extends State<SettingsScreen>
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           behavior: SnackBarBehavior.floating,
-                          content: Text('priv_grant_first_snack'
-                              .fill([_privilegedBackendLabel(bId)])),
+                          content: Text(_sFill('priv_grant_first_snack',
+                              [_privilegedBackendLabel(bId)])),
                         ),
                       );
                     }

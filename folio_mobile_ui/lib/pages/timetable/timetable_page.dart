@@ -550,8 +550,7 @@ class TimetablePageState extends State<TimetablePage>
                           const SizedBox(width: 10.0),
                           Expanded(
                             child: Text(
-                              "holiday_no_school"
-                                  .i18n
+                              Localization("holiday_no_school".i18n)
                                   .fill([dayBreak.name]),
                               style: TextStyle(
                                 fontSize: 12.5,

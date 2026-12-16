@@ -348,8 +348,10 @@ class _AppIconScreenState extends State<AppIconScreen> {
                                       const SizedBox(width: 12.0),
                                       Expanded(
                                         child: Text(
-                                          "icon_applied".fill(
-                                              [_localizedIconName(option)]),
+                                          AppIconLocalization(
+                                                  "icon_applied".i18n)
+                                              .fill(
+                                                  [_localizedIconName(option)]),
                                         ),
                                       ),
                                     ],

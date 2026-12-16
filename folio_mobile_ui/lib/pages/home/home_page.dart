@@ -31,8 +31,6 @@ import 'package:folio_mobile_ui/pages/home/live_card/live_card.dart';
 import 'package:folio_mobile_ui/screens/navigation/navigation_screen.dart';
 import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.dart';
-import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.i18n.dart'
-    as breaks_i18n;
 import 'package:flutter/material.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
 import 'package:provider/provider.dart';
@@ -573,18 +571,18 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
     if (state.phase == ActiveBreakPhase.inBreak) {
       title = '${b.emoji} ${b.name}';
       subtitle = state.daysLeftInBreak <= 1
-          ? breaks_i18n.SchoolBreaksLocalization('last_day_of_break').i18n
-          : breaks_i18n.SchoolBreaksLocalization('home_in_break_sub')
-              .fill([state.daysLeftInBreak.toString()]);
+          ? SchoolBreakNotifierHelper.tr('last_day_of_break')
+          : SchoolBreakNotifierHelper.trFill(
+              'home_in_break_sub', [state.daysLeftInBreak.toString()]);
     } else if (state.phase == ActiveBreakPhase.noMoreLessonsBreakStarted) {
-      title = breaks_i18n.SchoolBreaksLocalization('home_no_lessons_title')
-          .fill(['${b.emoji} ${b.name}']);
-      subtitle = breaks_i18n.SchoolBreaksLocalization('home_no_lessons_sub').i18n;
+      title = SchoolBreakNotifierHelper.trFill(
+          'home_no_lessons_title', ['${b.emoji} ${b.name}']);
+      subtitle = SchoolBreakNotifierHelper.tr('home_no_lessons_sub');
     } else {
       title = '${b.emoji} ${b.name}';
       subtitle = state.daysUntilStart == 1
-          ? '${breaks_i18n.SchoolBreaksLocalization('starts_tomorrow').i18n} ($rangeStr)'
-          : breaks_i18n.SchoolBreaksLocalization('home_upcoming_sub').fill([
+          ? '${SchoolBreakNotifierHelper.tr('starts_tomorrow')} ($rangeStr)'
+          : SchoolBreakNotifierHelper.trFill('home_upcoming_sub', [
               state.daysUntilStart.toString(),
               rangeStr,
             ]);

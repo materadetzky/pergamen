@@ -20,6 +20,11 @@ import 'school_breaks_screen.i18n.dart';
 /// [now] and [breakStartDate] (respecting both KRÉTA timetable and BETA custom timetable),
 /// and to dispatch one-time reminder / break-started local push notifications.
 class SchoolBreakNotifierHelper {
+  static String tr(String key) => SchoolBreaksLocalization(key).i18n;
+
+  static String trFill(String key, List<Object> params) =>
+      SchoolBreaksLocalization(SchoolBreaksLocalization(key).i18n).fill(params);
+
   static bool hasRemainingLessonsBefore({
     required DateTime now,
     required DateTime breakStartDate,
@@ -88,7 +93,11 @@ class SchoolBreakNotifierHelper {
     }
 
     for (final l in allLessons) {
-      if (l.isEmpty || l.isCancelled || l.subject.name.trim().isEmpty) continue;
+      if (l.isEmpty ||
+          l.status?.name == "Elmaradt" ||
+          l.subject.name.trim().isEmpty) {
+        continue;
+      }
       final lessonDay = DateTime(l.date.year, l.date.month, l.date.day);
       if (!lessonDay.isBefore(today) && lessonDay.isBefore(target)) {
         if (l.end.isAfter(now)) {
@@ -126,10 +135,8 @@ class SchoolBreakNotifierHelper {
         await LocalNotificationService.show(
           id: 8800 + (b.id.hashCode.abs() % 500),
           channel: 'lessons',
-          title: SchoolBreaksLocalization('notif_started_title')
-              .i18n
-              .replaceFirst('%s', '${b.emoji} ${b.name}'),
-          body: SchoolBreaksLocalization('notif_started_body').i18n,
+          title: trFill('notif_started_title', ['${b.emoji} ${b.name}']),
+          body: tr('notif_started_body'),
         );
       }
     } else if (evaluated.phase == ActiveBreakPhase.upcoming &&
@@ -143,10 +150,8 @@ class SchoolBreakNotifierHelper {
         await LocalNotificationService.show(
           id: 8300 + (b.id.hashCode.abs() % 500),
           channel: 'lessons',
-          title: SchoolBreaksLocalization('notif_upcoming_title')
-              .i18n
-              .replaceFirst('%s', '${b.emoji} ${b.name}'),
-          body: SchoolBreaksLocalization('notif_upcoming_body').fill([
+          title: trFill('notif_upcoming_title', ['${b.emoji} ${b.name}']),
+          body: trFill('notif_upcoming_body', [
             evaluated.daysUntilStart.toString(),
             b.name,
           ]),
@@ -776,9 +781,9 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                                   Text(
                                     evaluated.phase == ActiveBreakPhase.inBreak
                                         ? '${_t('active_now')} • ${evaluated.schoolBreak.name}'
-                                        : SchoolBreaksLocalization(
-                                                'no_more_lessons')
-                                            .fill([evaluated.schoolBreak.name]),
+                                        : SchoolBreakNotifierHelper.trFill(
+                                            'no_more_lessons',
+                                            [evaluated.schoolBreak.name]),
                                     style: TextStyle(
                                       fontSize: 15.0,
                                       fontWeight: FontWeight.w800,
@@ -789,11 +794,12 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                                   Text(
                                     evaluated.daysLeftInBreak <= 1
                                         ? _t('last_day_of_break')
-                                        : SchoolBreaksLocalization(
-                                                'days_left_in_break')
-                                            .fill([
-                                            evaluated.daysLeftInBreak.toString()
-                                          ]),
+                                        : SchoolBreakNotifierHelper.trFill(
+                                            'days_left_in_break',
+                                            [
+                                              evaluated.daysLeftInBreak
+                                                  .toString()
+                                            ]),
                                     style: TextStyle(
                                       fontSize: 12.5,
                                       color: cs.onSecondaryContainer
@@ -904,9 +910,8 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                         } else if (daysUntil == 1) {
                           statusBadge = _t('starts_tomorrow');
                         } else {
-                          statusBadge =
-                              SchoolBreaksLocalization('starts_in_days')
-                                  .fill([daysUntil.toString()]);
+                          statusBadge = SchoolBreakNotifierHelper.trFill(
+                              'starts_in_days', [daysUntil.toString()]);
                         }
 
                         return Padding(
@@ -978,9 +983,8 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                                                 child: Text(
                                                   b.isSingleDay
                                                       ? _t('single_day_label')
-                                                      : SchoolBreaksLocalization(
-                                                              'days_count')
-                                                          .fill([
+                                                      : SchoolBreakNotifierHelper
+                                                          .trFill('days_count', [
                                                           b.totalDays.toString()
                                                         ]),
                                                   style: TextStyle(
@@ -1003,7 +1007,7 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                                           ),
                                           const SizedBox(height: 4.0),
                                           Text(
-                                            '$statusBadge • ${b.reminderDaysBefore == 0 ? _t('reminder_off') : SchoolBreaksLocalization('reminder_days').fill([b.reminderDaysBefore.toString()])}',
+                                            '$statusBadge • ${b.reminderDaysBefore == 0 ? _t('reminder_off') : SchoolBreakNotifierHelper.trFill('reminder_days', [b.reminderDaysBefore.toString()])}',
                                             style: TextStyle(
                                               fontSize: 11.8,
                                               fontWeight: inBreak

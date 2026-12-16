@@ -428,7 +428,8 @@ class _CustomTimetableEditorScreenState
                                     ),
                                     const SizedBox(height: 12.0),
                                     Text(
-                                      "empty_day_title"
+                                      CustomTimetableLocalization(
+                                              "empty_day_title".i18n)
                                           .fill([_dayFullNames[tabIdx]]),
                                       style: TextStyle(
                                         fontSize: 16.0,
