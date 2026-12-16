@@ -285,6 +285,16 @@ class _CustomTimetableEditorScreenState
                             ],
                           ),
                         ),
+                        Consumer<SettingsProvider>(
+                          builder: (context, liveSettings, _) => Switch(
+                            value: liveSettings.customTimetableEnabled,
+                            onChanged: (v) async {
+                              HapticFeedback.lightImpact();
+                              await liveSettings.update(
+                                  customTimetableEnabled: v);
+                            },
+                          ),
+                        ),
                         PopupMenuButton<String>(
                           icon: Icon(
                             Icons.more_vert_rounded,

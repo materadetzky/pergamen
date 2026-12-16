@@ -91,7 +91,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-standard/Payload/Runner.app
 
           cd build-ipa-standard
-          zip -qry -9 ../output/Pergamen-1.2.25.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.26.ipa Payload
           cd ..
 
           # -------------------------------------------------------------
@@ -115,7 +115,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-full/Payload/Runner.app
 
           cd build-ipa-full
-          zip -qry -9 ../output/Pergamen-1.2.25-TrollStore.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.26-TrollStore.ipa Payload
           cd ..
 
           ls -lh output/
@@ -123,7 +123,7 @@ jobs:
       - name: Upload IPA Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.25-iOS
+          name: Pergamen-1.2.26-iOS
           path: output/*.ipa
           retention-days: 14
 
@@ -194,13 +194,13 @@ jobs:
           cd folio
           flutter build apk --release --flavor github
           mkdir -p ../output-apk
-          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.25.apk
+          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.26.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.25-Android
-          path: output-apk/Pergamen-1.2.25.apk
+          name: Pergamen-1.2.26-Android
+          path: output-apk/Pergamen-1.2.26.apk
           retention-days: 14
 
   create-release:
@@ -215,7 +215,7 @@ jobs:
       - name: Download Android APK Artifact
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.25-Android
+          name: Pergamen-1.2.26-Android
           path: release-assets/
 
       - name: Download iOS IPA Artifacts
@@ -223,7 +223,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.25-iOS
+          name: Pergamen-1.2.26-iOS
           path: release-assets/
 
       - name: List Release Assets
@@ -233,13 +233,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.2.25"
-          TITLE="Pergamen v1.2.25"
-          NOTES="## ✨ Újdonságok a Pergamen v1.2.25 kiadásban
+          TAG="v1.2.26"
+          TITLE="Pergamen v1.2.26"
+          NOTES="## ✨ Újdonságok a Pergamen v1.2.26 kiadásban
 
-          - 🛡️ **5 választható háttérszolgáltatás (Android)**: **Shizuku** (hivatalos logóval és közvetlen engedélykérő felugró ablakkal!), **Porter**, **Dhizuku**, **Shivery (Shevery)**, valamint **Manuális ADB indítás** (önfenntartó háttérszolgáltatás + útmutató gomb a [/manual-start](https://pergamen-web.vercel.app/manual-start) oldalhoz).
-          - ❄️ **Szünetek és szünnapok (Új!)**: Felvehető tanítási szünetek és szünnapok (pl. Téli szünet dec. 18. – jan. 5.), egyéni emlékeztetővel, visszaszámlálóval, konfettis ünnepléssel, és automatikus jelzéssel, amikor véget ér az utolsó órád a szünet előtt!
-          - 🌍 **Teljes többnyelvűség (Magyar, Angol, Német)**: Minden új menü, alkalmazásikon-választó, meglepetés jegy effektus, egyéni órarend szerkesztő és háttérszolgáltatás beállítás teljes fordítást kapott."
+          - 🗓️ **Egyéni órarend (BETA) kapcsoló javítás**: Az Egyéni órarend kapcsolója mostantól azonnal, alkalmazás-újraindítás nélkül átvált és frissül a Beállításokban és közvetlenül a szerkesztő fejlécében is.
+          - 🎨 **Material 3 kapcsolók (Switch) kontraszt javítás**: Minden kapcsoló jól látható, kontrasztos Material You csúszkát kapott világos, sötét és adaptív témában is.
+          - 🔒 **Tisztább Android jogosultságok (Uptodown kompatibilitás)**: Eltávolítottuk a felesleges teljes tárhely-hozzáférést (\`MANAGE_EXTERNAL_STORAGE\`), a frissítések és csatolmányok biztonságos alkalmazás-gyorsítótárat használnak."
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"

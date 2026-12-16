@@ -167,8 +167,10 @@ class SettingsScreenState extends State<SettingsScreen>
 
   Future<void> _enableCustomTimetableWithWarning(
       {bool openEditorAfter = false}) async {
+    final provider = Provider.of<SettingsProvider>(context, listen: false);
     final confirmed = await showDialog<bool>(
       context: context,
+      useRootNavigator: true,
       builder: (ctx) => AlertDialog(
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
@@ -186,7 +188,12 @@ class SettingsScreenState extends State<SettingsScreen>
             child: Text("cancel".i18n),
           ),
           FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
+            onPressed: () {
+              // Flip ON immediately before closing dialog so UI updates on the exact frame
+              provider.update(customTimetableEnabled: true);
+              if (mounted) setState(() {});
+              Navigator.of(ctx).pop(true);
+            },
             child: Text("understand".i18n),
           ),
         ],
@@ -194,14 +201,17 @@ class SettingsScreenState extends State<SettingsScreen>
     );
 
     if (confirmed == true && mounted) {
-      await settings.update(customTimetableEnabled: true);
+      if (!provider.customTimetableEnabled) {
+        await provider.update(customTimetableEnabled: true);
+      }
       setState(() {});
       if (openEditorAfter && mounted) {
-        Navigator.of(context, rootNavigator: true).push(
+        await Navigator.of(context, rootNavigator: true).push(
           CupertinoPageRoute(
             builder: (_) => const CustomTimetableEditorScreen(),
           ),
         );
+        if (mounted) setState(() {});
       }
     }
   }
@@ -1183,7 +1193,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.25",
+                                  "Pergamen v1.2.26",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -1263,7 +1273,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 settings.update(bellDelayEnabled: v);
               },
               value: settings.bellDelayEnabled,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
           PanelButton(
@@ -1287,68 +1296,71 @@ class SettingsScreenState extends State<SettingsScreen>
                 settings.update(showBreaks: v);
               },
               value: settings.showBreaks,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
           // BETA Manual Custom Timetable
-          PanelButton(
-            padding: const EdgeInsets.only(left: 14.0, right: 6.0),
-            trailingDivider: true,
-            onPressed: () {
-              _haptic();
-              if (settings.customTimetableEnabled) {
-                Navigator.of(context, rootNavigator: true).push(
-                  CupertinoPageRoute(
-                    builder: (_) => const CustomTimetableEditorScreen(),
-                  ),
-                );
-              } else {
-                _enableCustomTimetableWithWarning(openEditorAfter: true);
-              }
-            },
-            leading:
-                Icon(Icons.edit_calendar_rounded, size: 22.0, color: iconColor),
-            title: Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    "custom_tt_title".i18n,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: titleColor),
-                  ),
-                ),
-                const SizedBox(width: 8.0),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 7.0, vertical: 2.0),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.tertiaryContainer,
-                    borderRadius: BorderRadius.circular(7.0),
-                  ),
-                  child: Text(
-                    "BETA",
-                    style: TextStyle(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w800,
-                      color: Theme.of(context).colorScheme.onTertiaryContainer,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            trailing: Switch(
-              onChanged: (v) {
+          Consumer<SettingsProvider>(
+            builder: (context, liveSettings, _) => PanelButton(
+              padding: const EdgeInsets.only(left: 14.0, right: 6.0),
+              trailingDivider: true,
+              onPressed: () async {
                 _haptic();
-                if (v) {
-                  _enableCustomTimetableWithWarning(openEditorAfter: false);
+                if (liveSettings.customTimetableEnabled) {
+                  await Navigator.of(context, rootNavigator: true).push(
+                    CupertinoPageRoute(
+                      builder: (_) => const CustomTimetableEditorScreen(),
+                    ),
+                  );
+                  if (mounted) setState(() {});
                 } else {
-                  settings.update(customTimetableEnabled: false);
-                  setState(() {});
+                  await _enableCustomTimetableWithWarning(openEditorAfter: true);
                 }
               },
-              value: settings.customTimetableEnabled,
-              activeColor: Theme.of(context).colorScheme.secondary,
+              leading: Icon(Icons.edit_calendar_rounded,
+                  size: 22.0, color: iconColor),
+              title: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      "custom_tt_title".i18n,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: titleColor),
+                    ),
+                  ),
+                  const SizedBox(width: 8.0),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 7.0, vertical: 2.0),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(7.0),
+                    ),
+                    child: Text(
+                      "BETA",
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            Theme.of(context).colorScheme.onTertiaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              trailing: Switch(
+                onChanged: (v) async {
+                  _haptic();
+                  if (v) {
+                    await _enableCustomTimetableWithWarning(
+                        openEditorAfter: false);
+                  } else {
+                    await liveSettings.update(customTimetableEnabled: false);
+                    if (mounted) setState(() {});
+                  }
+                },
+                value: liveSettings.customTimetableEnabled,
+              ),
             ),
           ),
           // School Breaks & Holidays (Szünetek és szünnapok)
@@ -1432,7 +1444,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.liveActivityEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             ),
           ],
@@ -1499,7 +1510,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.notificationsEnabled,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
           if (settings.notificationsEnabled) ...[
@@ -1529,7 +1539,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.notificationsGradesEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             )),
             // Absences
@@ -1558,7 +1567,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.notificationsAbsencesEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             )),
             // Messages
@@ -1587,7 +1595,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.notificationsMessagesEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             )),
             // Lessons
@@ -1616,7 +1623,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.notificationsLessonsEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             )),
             // Test notification button
@@ -1686,7 +1692,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.androidLiveActivityEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             ),
             if (settings.androidLiveActivityEnabled)
@@ -1766,7 +1771,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   setState(() {});
                 },
                 value: settings.liveCountdownEnabled,
-                activeColor: Theme.of(context).colorScheme.secondary,
               ),
             ),
             if (settings.liveCountdownEnabled) ...[
@@ -1791,7 +1795,6 @@ class SettingsScreenState extends State<SettingsScreen>
                     setState(() {});
                   },
                   value: settings.liveCountdownBeforeLesson,
-                  activeColor: Theme.of(context).colorScheme.secondary,
                 ),
               )),
               // Minutes before (shown when before-lesson is enabled)
@@ -1836,7 +1839,6 @@ class SettingsScreenState extends State<SettingsScreen>
                     setState(() {});
                   },
                   value: settings.liveCountdownDuringLesson,
-                  activeColor: Theme.of(context).colorScheme.secondary,
                 ),
               )),
               // During break toggle
@@ -1860,7 +1862,6 @@ class SettingsScreenState extends State<SettingsScreen>
                     setState(() {});
                   },
                   value: settings.liveCountdownDuringBreak,
-                  activeColor: Theme.of(context).colorScheme.secondary,
                 ),
               )),
             ],
@@ -2121,7 +2122,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.shadowEffect,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
         ],
@@ -2317,7 +2317,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.renamedSubjectsEnabled,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
           PanelButton(
@@ -2335,7 +2334,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.renamedTeachersEnabled,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
         ],
@@ -2414,7 +2412,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 settings.update(graphClassAvg: v);
               },
               value: settings.graphClassAvg,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
         ],
@@ -2464,7 +2461,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.gradeOpeningFun,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
           if (settings.gradeOpeningFun) ...[
@@ -2620,7 +2616,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 }
               },
               value: settings.goodStudent,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
         ],
@@ -2655,7 +2650,6 @@ class SettingsScreenState extends State<SettingsScreen>
                 setState(() {});
               },
               value: settings.presentationMode,
-              activeColor: Theme.of(context).colorScheme.secondary,
             ),
           ),
         ],
@@ -3075,7 +3069,6 @@ class SettingsScreenState extends State<SettingsScreen>
               ),
               trailing: Switch(
                 value: settings.shizukuAutoUpdate,
-                activeColor: Theme.of(context).colorScheme.secondary,
                 onChanged: (v) async {
                   _haptic();
                   final bId = settings.privilegedBackend;
@@ -3273,7 +3266,6 @@ class SettingsScreenState extends State<SettingsScreen>
                     wear.setSyncEnabled(v);
                   },
                   value: syncEnabled,
-                  activeColor: Theme.of(context).colorScheme.secondary,
                 ),
                 borderRadius: BorderRadius.vertical(
                   top: pendingCode != null

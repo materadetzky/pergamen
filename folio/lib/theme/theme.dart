@@ -275,6 +275,34 @@ class AppTheme {
         trackHeight: 6,
         thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 12),
       ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return Colors.black.withValues(alpha: 0.25);
+          }
+          if (states.contains(WidgetState.selected)) {
+            return accent.computeLuminance() > 0.55
+                ? Colors.black.withValues(alpha: 0.9)
+                : Colors.white;
+          }
+          return Colors.black.withValues(alpha: 0.55);
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return Colors.black.withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.selected)) {
+            return accent;
+          }
+          return surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return Colors.transparent;
+          }
+          return Colors.black.withValues(alpha: 0.26);
+        }),
+      ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: accent),
       expansionTileTheme: ExpansionTileThemeData(iconColor: accent),
       listTileTheme: ListTileThemeData(
@@ -551,6 +579,34 @@ class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return Colors.white.withValues(alpha: 0.25);
+          }
+          if (states.contains(WidgetState.selected)) {
+            return accent.computeLuminance() > 0.55
+                ? Colors.black.withValues(alpha: 0.9)
+                : Colors.white;
+          }
+          return Colors.white.withValues(alpha: 0.65);
+        }),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.disabled)) {
+            return Colors.white.withValues(alpha: 0.08);
+          }
+          if (states.contains(WidgetState.selected)) {
+            return accent;
+          }
+          return surfaceContainerHighest;
+        }),
+        trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.selected)) {
+            return Colors.transparent;
+          }
+          return Colors.white.withValues(alpha: 0.28);
+        }),
       ),
       cardColor: highlightColor,
       bottomNavigationBarTheme: BottomNavigationBarThemeData(

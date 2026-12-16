@@ -27,7 +27,29 @@ class DatabaseStore {
   final Database db;
 
   Future<void> storeSettings(SettingsProvider settings) async {
-    await db.update("settings", settings.toMap());
+    final map = settings.toMap();
+    try {
+      final updated = await db.update("settings", map);
+      if (updated == 0) {
+        await db.insert("settings", map);
+      }
+    } catch (_) {
+      // Auto-heal any missing columns on upgraded databases, then retry
+      final info = await db.rawQuery("PRAGMA table_info(settings)");
+      final existingCols =
+          info.map((row) => row["name"]?.toString() ?? "").toSet();
+      for (final entry in map.entries) {
+        if (!existingCols.contains(entry.key)) {
+          final colType = entry.value is int ? "INTEGER" : "TEXT";
+          await db.execute(
+              "ALTER TABLE settings ADD COLUMN ${entry.key} $colType");
+        }
+      }
+      final updated = await db.update("settings", map);
+      if (updated == 0) {
+        await db.insert("settings", map);
+      }
+    }
   }
 
   Future<void> storeUser(User user) async {

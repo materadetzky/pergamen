@@ -167,14 +167,37 @@ Future<Database> initDB(DatabaseProvider database) async {
         SettingsProvider.defaultSettings(database: database).toMap());
   }
 
-  // Migrate Databases
+  // Migrate Databases (isolate each table so one migration never blocks another)
+  final defaultSettingsMap =
+      SettingsProvider.defaultSettings(database: database).toMap();
   try {
     await migrateDB(
       db,
       struct: settingsDB,
-      defaultValues:
-          SettingsProvider.defaultSettings(database: database).toMap(),
+      defaultValues: defaultSettingsMap,
     );
+  } catch (error) {
+    print("ERROR: migrateDB(settings): $error");
+  }
+
+  // Guarantee every column in settingsDB exists on upgraded installs
+  try {
+    final info = await db.rawQuery("PRAGMA table_info(settings)");
+    final existingCols =
+        info.map((row) => row["name"]?.toString() ?? "").toSet();
+    for (final entry in defaultSettingsMap.entries) {
+      if (!existingCols.contains(entry.key)) {
+        final colType = entry.value is int ? "INTEGER" : "TEXT";
+        await db.execute(
+            "ALTER TABLE settings ADD COLUMN ${entry.key} $colType");
+        await db.update("settings", {entry.key: entry.value});
+      }
+    }
+  } catch (error) {
+    print("ERROR: ensureSettingsColumns: $error");
+  }
+
+  try {
     await migrateDB(
       db,
       struct: usersDB,

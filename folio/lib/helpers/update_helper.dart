@@ -34,8 +34,7 @@ extension UpdateHelper on Release {
     updateCallback(-1, UpdateState.installing);
 
     var installPerms =
-        (await Permission.manageExternalStorage.request().isGranted &&
-            await Permission.requestInstallPackages.request().isGranted);
+        await Permission.requestInstallPackages.request().isGranted;
     if (installPerms) {
       var result = await OpenFilex.open(apk.path);
 

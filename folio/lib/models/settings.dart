@@ -1193,9 +1193,16 @@ class SettingsProvider extends ChangeNotifier {
     }
     // change updated at time
     _updatedAt = DateTime.now();
-    // store or not
-    if (store) await _database?.store.storeSettings(this);
+    // Notify UI listeners immediately so toggles/switches respond instantaneously
     notifyListeners();
+    // Persist asynchronously without blocking UI updates if DB is busy
+    if (store) {
+      try {
+        await _database?.store.storeSettings(this);
+      } catch (e) {
+        log("[ERROR] SettingsProvider.update storeSettings: $e");
+      }
+    }
   }
 
   Future<void> updateFromMap({
