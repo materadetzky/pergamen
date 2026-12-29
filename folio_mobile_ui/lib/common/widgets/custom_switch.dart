@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class CustomSwitch extends StatelessWidget {
   final ValueChanged<bool> onChanged;
@@ -12,6 +13,12 @@ class CustomSwitch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIosLiquidGlassEnabled(context)) {
+      return IosLiquidGlassSwitch(
+        value: value,
+        onChanged: onChanged,
+      );
+    }
     return GestureDetector(
       onTap: () => onChanged(!value),
       child: SizedBox(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class OutlinedRoundButton extends StatelessWidget {
   final Widget child;
@@ -16,6 +17,17 @@ class OutlinedRoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIosLiquidGlassEnabled(context)) {
+      return IosLiquidGlassContainer(
+        width: size,
+        height: size,
+        cornerRadius: size / 2.0,
+        interactive: true,
+        padding: padding,
+        onTap: onTap,
+        child: child,
+      );
+    }
     return GestureDetector(
       onTap: onTap,
       child: Container(

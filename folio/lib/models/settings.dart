@@ -134,8 +134,10 @@ class SettingsProvider extends ChangeNotifier {
   int _adaptiveSeedColor;
   // navbar order (JSON-encoded list of page names)
   String _navbarOrder;
-  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing' | 'liquid_glass')
+  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing')
   String _navbarStyle;
+  // full native iOS 26+ Liquid Glass UI mode (navbar + buttons + menus + controls)
+  bool _iosLiquidGlass;
   // surprise grade opening animation style
   String _surpriseGradeStyle;
   // shizuku / porter / dhizuku / shevery / manual_adb auto-update scheduling
@@ -240,6 +242,7 @@ class SettingsProvider extends ChangeNotifier {
     int adaptiveSeedColor = 0,
     String navbarOrder = '["home","grades","timetable"]',
     String navbarStyle = 'floating',
+    bool iosLiquidGlass = false,
     String surpriseGradeStyle = 'backpack',
     bool shizukuAutoUpdate = false,
     int shizukuStartHour = 2,
@@ -337,6 +340,7 @@ class SettingsProvider extends ChangeNotifier {
         _adaptiveSeedColor = adaptiveSeedColor,
         _navbarOrder = navbarOrder,
         _navbarStyle = navbarStyle,
+        _iosLiquidGlass = iosLiquidGlass,
         _surpriseGradeStyle = surpriseGradeStyle,
         _shizukuAutoUpdate = shizukuAutoUpdate,
         _shizukuStartHour = shizukuStartHour,
@@ -456,7 +460,11 @@ class SettingsProvider extends ChangeNotifier {
       liveCountdownDuringBreak: (map['live_countdown_during_break'] ?? 1) == 1,
       adaptiveSeedColor: map['adaptive_seed_color'] ?? 0,
       navbarOrder: map['navbar_order'] ?? '["home","grades","timetable"]',
-      navbarStyle: map['navbar_style'] ?? 'floating',
+      navbarStyle: map['navbar_style'] == 'liquid_glass'
+          ? 'floating'
+          : (map['navbar_style'] ?? 'floating'),
+      iosLiquidGlass: (map['ios_liquid_glass'] ?? 0) == 1 ||
+          map['navbar_style'] == 'liquid_glass',
       surpriseGradeStyle: map['surprise_grade_style'] ?? 'backpack',
       shizukuAutoUpdate: (map['shizuku_auto_update'] ?? 0) == 1,
       shizukuStartHour: map['shizuku_start_hour'] ?? 2,
@@ -561,6 +569,7 @@ class SettingsProvider extends ChangeNotifier {
       "adaptive_seed_color": _adaptiveSeedColor,
       "navbar_order": _navbarOrder,
       "navbar_style": _navbarStyle,
+      "ios_liquid_glass": _iosLiquidGlass ? 1 : 0,
       "surprise_grade_style": _surpriseGradeStyle,
       "shizuku_auto_update": _shizukuAutoUpdate ? 1 : 0,
       "shizuku_start_hour": _shizukuStartHour,
@@ -771,16 +780,13 @@ class SettingsProvider extends ChangeNotifier {
     'fab_menu',
     'connected',
     'morphing',
-    'liquid_glass',
   };
 
-  String get navbarStyle {
-    if (!validNavbarStyles.contains(_navbarStyle)) return 'floating';
-    if (_navbarStyle == 'liquid_glass' && !IosLiquidGlassService.isSupported) {
-      return 'floating';
-    }
-    return _navbarStyle;
-  }
+  String get navbarStyle =>
+      validNavbarStyles.contains(_navbarStyle) ? _navbarStyle : 'floating';
+
+  bool get iosLiquidGlass =>
+      _iosLiquidGlass && IosLiquidGlassService.isSupported;
 
   static const Set<String> validPrivilegedBackends = {
     'shizuku',
@@ -893,6 +899,7 @@ class SettingsProvider extends ChangeNotifier {
     int? adaptiveSeedColor,
     String? navbarOrder,
     String? navbarStyle,
+    bool? iosLiquidGlass,
     String? surpriseGradeStyle,
     bool? shizukuAutoUpdate,
     int? shizukuStartHour,
@@ -1163,6 +1170,9 @@ class SettingsProvider extends ChangeNotifier {
     if (navbarStyle != null && navbarStyle != _navbarStyle) {
       _navbarStyle = navbarStyle;
     }
+    if (iosLiquidGlass != null && iosLiquidGlass != _iosLiquidGlass) {
+      _iosLiquidGlass = iosLiquidGlass;
+    }
     if (surpriseGradeStyle != null &&
         surpriseGradeStyle != _surpriseGradeStyle) {
       _surpriseGradeStyle = surpriseGradeStyle;
@@ -1316,6 +1326,9 @@ class SettingsProvider extends ChangeNotifier {
       qTimetableSubTiles: map['q_timetable_sub_tiles'] == 1,
       qSubjectsSubTiles: map['q_subjects_sub_tiles'] == 1,
       navbarStyle: map['navbar_style'],
+      iosLiquidGlass: map['ios_liquid_glass'] == null
+          ? null
+          : map['ios_liquid_glass'] == 1,
       surpriseGradeStyle: map['surprise_grade_style'],
       shizukuAutoUpdate: map['shizuku_auto_update'] == null
           ? null

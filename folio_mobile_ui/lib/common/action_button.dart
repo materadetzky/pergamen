@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class ActionButton extends StatelessWidget {
   const ActionButton(
@@ -10,6 +11,22 @@ class ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIosLiquidGlassEnabled(context)) {
+      final Color accent =
+          activeColor ?? Theme.of(context).colorScheme.primary;
+      return Padding(
+        padding: const EdgeInsets.only(top: 4.0, bottom: 4.0, right: 4.0),
+        child: IosLiquidGlassButton(
+          label: label,
+          height: 36.0,
+          fontSize: 14.0,
+          isCapsule: true,
+          tintColor: accent,
+          foregroundColor: accent,
+          onTap: onTap,
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.only(top: 6.0, bottom: 6.0, right: 3.0),
       child: InkWell(

@@ -249,7 +249,9 @@ extension SettingsLocalization on String {
           "navbar_style_fab_menu": "FAB Speed-Dial",
           "navbar_style_connected": "Connected Group",
           "navbar_style_morphing": "Morphing Toolbar",
-          "navbar_style_liquid_glass": "Liquid Glass",
+          "ios_liquid_glass_title": "Liquid Glass",
+          "ios_liquid_glass_sub":
+              "Native iOS 26 Liquid Glass navbar, menus, buttons & controls",
           "subject_icon_pack": "Class Icon Pack",
           "icon_pack_material": "Material Outlined",
           "icon_pack_rounded": "Material Rounded",
@@ -568,7 +570,9 @@ extension SettingsLocalization on String {
           "navbar_style_fab_menu": "Kinyíló FAB menü",
           "navbar_style_connected": "Összekapcsolt gombok",
           "navbar_style_morphing": "Alakváltó eszköztár",
-          "navbar_style_liquid_glass": "Liquid Glass",
+          "ios_liquid_glass_title": "Liquid Glass",
+          "ios_liquid_glass_sub":
+              "Valódi natív iOS 26 Liquid Glass navbar, gombok, menük és vezérlők",
           "subject_icon_pack": "Tantárgy ikoncsomag",
           "icon_pack_material": "Körvonalas (Material)",
           "icon_pack_rounded": "Lekerekített telt",
@@ -878,7 +882,9 @@ extension SettingsLocalization on String {
           "navbar_style_fab_menu": "FAB-Menü",
           "navbar_style_connected": "Verbundene Tasten",
           "navbar_style_morphing": "Morphing-Leiste",
-          "navbar_style_liquid_glass": "Liquid Glass",
+          "ios_liquid_glass_title": "Liquid Glass",
+          "ios_liquid_glass_sub":
+              "Natives iOS 26 Liquid Glass für Navbar, Menüs, Tasten & Steuerelemente",
           "subject_icon_pack": "Fach-Icon-Paket",
           "icon_pack_material": "Material Umriss",
           "icon_pack_rounded": "Material Abgerundet",

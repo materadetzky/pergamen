@@ -23,6 +23,7 @@ import 'package:folio/ui/filter/sort.dart';
 import 'package:flutter/material.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import 'absences_page.i18n.dart';
 
@@ -243,27 +244,39 @@ class AbsencesPageState extends State<AbsencesPage>
                         if (Navigator.of(context).canPop()) ...[
                         GestureDetector(
                           onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18.0,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
-                            ),
-                          ),
+                          child: settings.iosLiquidGlass
+                              ? IosLiquidGlassButton(
+                                  sfSymbol: 'chevron.left',
+                                  isCircle: true,
+                                  height: 38.0,
+                                  iconSize: 15.0,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                )
+                              : Container(
+                                  padding: const EdgeInsets.all(8.0),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                        .withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12.0),
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    size: 18.0,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
+                                  ),
+                                ),
                         ),
                         const SizedBox(width: 12.0),
                         ],
                         if (!Navigator.of(context).canPop() &&
+                            !settings.iosLiquidGlass &&
                             settings.navbarStyle == 'top_left')
                           const Expanded(
                             child: Align(
@@ -284,75 +297,126 @@ class AbsencesPageState extends State<AbsencesPage>
                               ),
                             ),
                           ),
-                        IconButton(
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12.0)),
-                                title: Text("attention".i18n),
-                                content: Text("attention_body".i18n),
-                                actions: [
-                                  ActionButton(
-                                    label: "Ok",
-                                    onTap: () => Navigator.of(context).pop(),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                          icon: Icon(
-                            Icons.info_outline_rounded,
-                            color: Theme.of(context)
+                        if (settings.iosLiquidGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'info.circle',
+                            isCircle: true,
+                            height: 38.0,
+                            iconSize: 16.5,
+                            foregroundColor: Theme.of(context)
                                 .colorScheme
                                 .onPrimaryContainer,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius:
+                                          BorderRadius.circular(12.0)),
+                                  title: Text("attention".i18n),
+                                  content: Text("attention_body".i18n),
+                                  actions: [
+                                    ActionButton(
+                                      label: "Ok",
+                                      onTap: () => Navigator.of(context).pop(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          )
+                        else
+                          IconButton(
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) => AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                      borderRadius:
+                                          BorderRadius.circular(12.0)),
+                                  title: Text("attention".i18n),
+                                  content: Text("attention_body".i18n),
+                                  actions: [
+                                    ActionButton(
+                                      label: "Ok",
+                                      onTap: () => Navigator.of(context).pop(),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                            icon: Icon(
+                              Icons.info_outline_rounded,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
                   // Tab bar
                   AnimatedBuilder(
                     animation: _tabController,
-                    builder: (context, _) => TabBar(
-                      controller: _tabController,
-                      dividerColor: Colors.transparent,
-                      labelColor: Theme.of(context).colorScheme.secondary,
-                      unselectedLabelColor: Theme.of(context)
-                          .colorScheme
-                          .onPrimaryContainer
-                          .withValues(alpha: 0.65),
-                      labelStyle: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.5,
-                      ),
-                      unselectedLabelStyle: const TextStyle(
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13.5,
-                      ),
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                          horizontal: 8.0, vertical: 6.0),
-                      indicator: BoxDecoration(
-                        color: Theme.of(context)
-                            .colorScheme
-                            .secondary
-                            .withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14.0),
-                      ),
-                      overlayColor:
-                          WidgetStateProperty.all(Colors.transparent),
-                      splashFactory: NoSplash.splashFactory,
-                      onTap: (_) => performHapticFeedback(
-                          Provider.of<SettingsProvider>(context, listen: false).vibrate),
-                      padding: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
-                      tabs: [
-                        Tab(text: "Absences".i18n),
-                        Tab(text: "Delays".i18n),
-                        Tab(text: "Misses".i18n),
-                      ],
-                    ),
+                    builder: (context, _) => settings.iosLiquidGlass
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                16.0, 10.0, 16.0, 14.0),
+                            child: IosLiquidGlassSegmentedControl(
+                              labels: [
+                                "Absences".i18n,
+                                "Delays".i18n,
+                                "Misses".i18n,
+                              ],
+                              selectedIndex: _tabController.index,
+                              height: 36.0,
+                              onChanged: (idx) {
+                                performHapticFeedback(settings.vibrate);
+                                _tabController.animateTo(idx);
+                              },
+                            ),
+                          )
+                        : TabBar(
+                            controller: _tabController,
+                            dividerColor: Colors.transparent,
+                            labelColor: Theme.of(context).colorScheme.secondary,
+                            unselectedLabelColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer
+                                .withValues(alpha: 0.65),
+                            labelStyle: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.5,
+                            ),
+                            unselectedLabelStyle: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                              fontSize: 13.5,
+                            ),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicatorPadding: const EdgeInsets.symmetric(
+                                horizontal: 8.0, vertical: 6.0),
+                            indicator: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .secondary
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(14.0),
+                            ),
+                            overlayColor:
+                                WidgetStateProperty.all(Colors.transparent),
+                            splashFactory: NoSplash.splashFactory,
+                            onTap: (_) => performHapticFeedback(
+                                Provider.of<SettingsProvider>(context,
+                                        listen: false)
+                                    .vibrate),
+                            padding:
+                                const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
+                            tabs: [
+                              Tab(text: "Absences".i18n),
+                              Tab(text: "Delays".i18n),
+                              Tab(text: "Misses".i18n),
+                            ],
+                          ),
                   ),
                 ],
               ),

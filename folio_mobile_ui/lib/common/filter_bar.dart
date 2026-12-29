@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:folio/theme/colors/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class FilterBar extends StatefulWidget implements PreferredSizeWidget {
   const FilterBar({
@@ -36,6 +37,24 @@ class FilterBar extends StatefulWidget implements PreferredSizeWidget {
 
 class _FilterBarState extends State<FilterBar> {
   List<double> censoredItemsWidth = [];
+
+  static String? _extractTabLabel(Widget w) {
+    if (w is Tab) {
+      if (w.text != null) return w.text;
+      if (w.child != null) return _extractTabLabel(w.child!);
+    }
+    if (w is Text) return w.data;
+    if (w is Padding && w.child != null) return _extractTabLabel(w.child!);
+    if (w is Center && w.child != null) return _extractTabLabel(w.child!);
+    if (w is Row) {
+      for (final c in w.children) {
+        final t = _extractTabLabel(c);
+        if (t != null && t.isNotEmpty) return t;
+      }
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +66,31 @@ class _FilterBarState extends State<FilterBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.censored &&
+        widget.items.length <= 5 &&
+        isIosLiquidGlassEnabled(context)) {
+      final labels = widget.items.map(_extractTabLabel).toList();
+      if (labels.every((l) => l != null && l.isNotEmpty)) {
+        return AnimatedBuilder(
+          animation: widget.controller,
+          builder: (context, _) => Container(
+            width: MediaQuery.of(context).size.width,
+            height: 48.0,
+            padding: widget.padding,
+            alignment: Alignment.center,
+            child: IosLiquidGlassSegmentedControl(
+              labels: labels.cast<String>(),
+              selectedIndex: widget.controller.index,
+              height: 36.0,
+              onChanged: (idx) {
+                widget.controller.animateTo(idx);
+                widget.onTap?.call(idx);
+              },
+            ),
+          ),
+        );
+      }
+    }
     final colorScheme = Theme.of(context).colorScheme;
     final tabbar = TabBar(
       controller: widget.controller,

@@ -256,12 +256,12 @@ class NavigationScreenState extends State<NavigationScreen>
     //     SvgTheme(currentColor: Theme.of(context).colorScheme.primary);
 
     final String navStyle = settings.navbarStyle;
-    final bool isLiquidGlass =
-        navStyle == 'liquid_glass' && IosLiquidGlassService.isSupported;
-    final bool hasFloatingBottomBar = navStyle == 'floating' ||
-        navStyle == 'connected' ||
-        navStyle == 'morphing';
-    final bool isDocked = navStyle == 'docked';
+    final bool isLiquidGlass = settings.iosLiquidGlass;
+    final bool hasFloatingBottomBar = !isLiquidGlass &&
+        (navStyle == 'floating' ||
+            navStyle == 'connected' ||
+            navStyle == 'morphing');
+    final bool isDocked = !isLiquidGlass && navStyle == 'docked';
 
     final List<NavItem> navItems = [
       ...navbarOrder.map((page) => _buildNavItem(

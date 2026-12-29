@@ -1,5 +1,6 @@
 import 'package:folio/theme/colors/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class RoundedBottomSheet extends StatelessWidget {
   const RoundedBottomSheet({
@@ -19,6 +20,46 @@ class RoundedBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool useGlass =
+        backgroundColor == null && isIosLiquidGlassEnabled(context);
+    final Widget body = Column(
+      mainAxisSize: shrink ? MainAxisSize.min : MainAxisSize.max,
+      children: [
+        if (showHandle)
+          Container(
+            width: 42.0,
+            height: 4.0,
+            margin: const EdgeInsets.only(top: 12.0, bottom: 4.0),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(45.0),
+              color: AppColors.of(context).text.withValues(alpha: 0.18),
+            ),
+          ),
+        if (child != null) child!,
+        SizedBox(height: MediaQuery.of(context).padding.bottom),
+      ],
+    );
+
+    if (useGlass) {
+      return ClipRRect(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(borderRadius),
+          topRight: Radius.circular(borderRadius),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: IosLiquidGlassSurface(
+                cornerRadius: borderRadius,
+                interactive: false,
+              ),
+            ),
+            body,
+          ],
+        ),
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: backgroundColor ?? Theme.of(context).scaffoldBackgroundColor,
@@ -27,23 +68,7 @@ class RoundedBottomSheet extends StatelessWidget {
           topRight: Radius.circular(borderRadius),
         ),
       ),
-      child: Column(
-        mainAxisSize: shrink ? MainAxisSize.min : MainAxisSize.max,
-        children: [
-          if (showHandle)
-            Container(
-              width: 42.0,
-              height: 4.0,
-              margin: const EdgeInsets.only(top: 12.0, bottom: 4.0),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(45.0),
-                color: AppColors.of(context).text.withValues(alpha: 0.10),
-              ),
-            ),
-          if (child != null) child!,
-          SizedBox(height: MediaQuery.of(context).padding.bottom),
-        ],
-      ),
+      child: body,
     );
   }
 }

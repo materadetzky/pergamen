@@ -27,6 +27,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'timetable_page.i18n.dart';
@@ -291,6 +292,7 @@ class TimetablePageState extends State<TimetablePage>
                         }(),
                         // "Órarend" title or top-left Material You split pill
                         if (!Navigator.of(context).canPop() &&
+                            !settingsProvider.iosLiquidGlass &&
                             settingsProvider.navbarStyle == 'top_left') ...[
                           const Expanded(
                             child: Align(
@@ -317,17 +319,33 @@ class TimetablePageState extends State<TimetablePage>
                             ),
                           ),
                         // Compact inline week selector
-                        Container(
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onPrimaryContainer
-                                .withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(24.0),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
+                        Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            if (settingsProvider.iosLiquidGlass)
+                              const Positioned.fill(
+                                child: ClipRRect(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(24.0)),
+                                  child: IosLiquidGlassSurface(
+                                    cornerRadius: 24.0,
+                                    interactive: true,
+                                  ),
+                                ),
+                              ),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: settingsProvider.iosLiquidGlass
+                                    ? Colors.transparent
+                                    : Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer
+                                        .withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(24.0),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
                               GestureDetector(
                                 onTap: _controller.currentWeekId == 0
                                     ? null
@@ -411,21 +429,41 @@ class TimetablePageState extends State<TimetablePage>
                                   ),
                                 ),
                               ),
-                            ],
-                          ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                         // More / settings button
-                        IconButton(
-                          splashRadius: 24.0,
-                          onPressed: () {
-                            performHapticFeedback(settingsProvider.vibrate);
-                            showQuickSettings(context);
-                          },
-                          icon: Icon(Icons.more_horiz_rounded,
-                              color: Theme.of(context)
+                        if (settingsProvider.iosLiquidGlass)
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8.0),
+                            child: IosLiquidGlassButton(
+                              sfSymbol: 'ellipsis',
+                              isCircle: true,
+                              height: 38.0,
+                              iconSize: 16.0,
+                              foregroundColor: Theme.of(context)
                                   .colorScheme
-                                  .onPrimaryContainer),
-                        ),
+                                  .onPrimaryContainer,
+                              onTap: () {
+                                performHapticFeedback(settingsProvider.vibrate);
+                                showQuickSettings(context);
+                              },
+                            ),
+                          )
+                        else
+                          IconButton(
+                            splashRadius: 24.0,
+                            onPressed: () {
+                              performHapticFeedback(settingsProvider.vibrate);
+                              showQuickSettings(context);
+                            },
+                            icon: Icon(Icons.more_horiz_rounded,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer),
+                          ),
                       ],
                     ),
                   ),

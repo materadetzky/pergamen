@@ -28,6 +28,7 @@ import 'package:folio/api/providers/self_note_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/models/self_note.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio/utils/format.dart';
 import 'package:folio_kreta_api/models/absence.dart';
@@ -318,27 +319,42 @@ if (selfNoteProvider.todos.isNotEmpty) {
                     child: Row(
                       children: [
                         if (Navigator.of(context).canPop()) ...[
-                        GestureDetector(
-                          onTap: () {
-                            performHapticFeedback(settings.vibrate);
-                            Navigator.of(context).maybePop();
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18.0,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
+                        if (settings.iosLiquidGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'chevron.left',
+                            isCircle: true,
+                            height: 38.0,
+                            iconSize: 15.0,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onPrimaryContainer,
+                            onTap: () {
+                              performHapticFeedback(settings.vibrate);
+                              Navigator.of(context).maybePop();
+                            },
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () {
+                              performHapticFeedback(settings.vibrate);
+                              Navigator.of(context).maybePop();
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(8.0),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18.0,
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(width: 12.0),
                         ],
                         if (!Navigator.of(context).canPop() &&
+                            !settings.iosLiquidGlass &&
                             settings.navbarStyle == 'top_left')
                           const Expanded(
                             child: Align(
@@ -366,24 +382,38 @@ if (selfNoteProvider.todos.isNotEmpty) {
                                     ),
                             ),
                           ),
-                        GestureDetector(
-                          onTap: () {
-                            performHapticFeedback(settings.vibrate);
-                            SoonAlert.show(context: context);
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(10.0),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(14.0),
-                            ),
-                            child: Icon(
-                              Icons.search_rounded,
-                              color: Theme.of(context).colorScheme.onPrimaryContainer,
-                              size: 20.0,
+                        if (settings.iosLiquidGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'magnifyingglass',
+                            isCircle: true,
+                            height: 40.0,
+                            iconSize: 16.5,
+                            foregroundColor:
+                                Theme.of(context).colorScheme.onPrimaryContainer,
+                            onTap: () {
+                              performHapticFeedback(settings.vibrate);
+                              SoonAlert.show(context: context);
+                            },
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () {
+                              performHapticFeedback(settings.vibrate);
+                              SoonAlert.show(context: context);
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.all(10.0),
+                              decoration: BoxDecoration(
+                                color: Theme.of(context).colorScheme.onPrimaryContainer.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(14.0),
+                              ),
+                              child: Icon(
+                                Icons.search_rounded,
+                                color: Theme.of(context).colorScheme.onPrimaryContainer,
+                                size: 20.0,
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -734,6 +764,37 @@ class _QuickChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final childContent = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 24.0, color: iconColor),
+        const SizedBox(height: 6.0),
+        Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 11.0,
+            fontWeight: FontWeight.w600,
+            color: iconColor,
+          ),
+        ),
+      ],
+    );
+
+    if (isIosLiquidGlassEnabled(context)) {
+      return Expanded(
+        child: IosLiquidGlassContainer(
+          cornerRadius: 18.0,
+          interactive: true,
+          padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 12.0),
+          onTap: onTap,
+          child: childContent,
+        ),
+      );
+    }
+
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -744,24 +805,7 @@ class _QuickChip extends StatelessWidget {
             color: color,
             borderRadius: BorderRadius.circular(18.0),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 24.0, color: iconColor),
-              const SizedBox(height: 6.0),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w600,
-                  color: iconColor,
-                ),
-              ),
-            ],
-          ),
+          child: childContent,
         ),
       ),
     );

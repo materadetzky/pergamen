@@ -44,6 +44,7 @@ import 'package:folio_kreta_api/providers/grade_provider.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio_mobile_ui/common/action_button.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:folio_mobile_ui/common/splitted_panel/splitted_panel.dart';
 import 'package:folio_mobile_ui/common/widgets/grade/surprise_grade.dart';
@@ -942,25 +943,37 @@ class SettingsScreenState extends State<SettingsScreen>
                               _searchController.clear();
                               setState(() => _searchQuery = '');
                             },
-                            child: Container(
-                              width: 40.0,
-                              height: 40.0,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer
-                                    .withValues(alpha: 0.12),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                size: 18.0,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onPrimaryContainer,
-                              ),
-                            ),
+                            child: settings.iosLiquidGlass
+                                ? IosLiquidGlassButton(
+                                    sfSymbol: 'xmark',
+                                    isCircle: true,
+                                    height: 40.0,
+                                    iconSize: 15.0,
+                                    foregroundColor: Theme.of(context)
+                                        .colorScheme
+                                        .onPrimaryContainer,
+                                    onTap: () =>
+                                        Navigator.of(context).maybePop(),
+                                  )
+                                : Container(
+                                    width: 40.0,
+                                    height: 40.0,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer
+                                          .withValues(alpha: 0.12),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 18.0,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                                    ),
+                                  ),
                           ),
                       ],
                     ),
@@ -1194,7 +1207,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.27",
+                                  "Pergamen v1.2.28",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -1268,7 +1281,7 @@ class SettingsScreenState extends State<SettingsScreen>
               color: iconColor,
             ),
             trailingDivider: true,
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) {
                 _haptic();
                 settings.update(bellDelayEnabled: v);
@@ -1291,7 +1304,7 @@ class SettingsScreenState extends State<SettingsScreen>
               size: 22.0,
               color: iconColor,
             ),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) {
                 _haptic();
                 settings.update(showBreaks: v);
@@ -1349,7 +1362,7 @@ class SettingsScreenState extends State<SettingsScreen>
                   ),
                 ],
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) async {
                   _haptic();
                   if (v) {
@@ -1428,7 +1441,7 @@ class SettingsScreenState extends State<SettingsScreen>
                   style: TextStyle(color: titleColor)),
               leading:
                   Icon(Icons.show_chart_rounded, size: 22.0, color: iconColor),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   if (v && !settings.liveActivityConsentAccepted) {
                     LiveActivityConsentDialog.show(context)
@@ -1494,7 +1507,7 @@ class SettingsScreenState extends State<SettingsScreen>
               size: 22.0,
               color: iconColor,
             ),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 _haptic();
                 settings.update(notificationsEnabled: v);
@@ -1533,7 +1546,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 size: 22.0,
                 color: iconColor,
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(notificationsGradesEnabled: v);
@@ -1561,7 +1574,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 size: 22.0,
                 color: iconColor,
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(notificationsAbsencesEnabled: v);
@@ -1589,7 +1602,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 size: 22.0,
                 color: iconColor,
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(notificationsMessagesEnabled: v);
@@ -1617,7 +1630,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 size: 22.0,
                 color: iconColor,
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(notificationsLessonsEnabled: v);
@@ -1685,7 +1698,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 size: 22.0,
                 color: iconColor,
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(androidLiveActivityEnabled: v);
@@ -1702,7 +1715,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 title: Text('android_notification_type'.i18n,
                     style: TextStyle(color: titleColor)),
                 trailing: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
+                  child: AdaptiveLiquidGlassDropdown<String>(
                     value: settings.androidLiveNotificationType,
                     isDense: true,
                     borderRadius: BorderRadius.circular(16.0),
@@ -1765,7 +1778,7 @@ class SettingsScreenState extends State<SettingsScreen>
               title: Text('countdown_enabled'.i18n,
                   style: TextStyle(color: titleColor)),
               leading: Icon(Icons.timer_outlined, size: 22.0, color: iconColor),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 onChanged: (v) {
                   _haptic();
                   settings.update(liveCountdownEnabled: v);
@@ -1789,7 +1802,7 @@ class SettingsScreenState extends State<SettingsScreen>
                     style: TextStyle(color: titleColor)),
                 leading:
                     Icon(Icons.schedule_rounded, size: 22.0, color: iconColor),
-                trailing: Switch(
+                trailing: AdaptiveLiquidGlassSwitch(
                   onChanged: (v) {
                     _haptic();
                     settings.update(liveCountdownBeforeLesson: v);
@@ -1833,7 +1846,7 @@ class SettingsScreenState extends State<SettingsScreen>
                     style: TextStyle(color: titleColor)),
                 leading:
                     Icon(Icons.menu_book_rounded, size: 22.0, color: iconColor),
-                trailing: Switch(
+                trailing: AdaptiveLiquidGlassSwitch(
                   onChanged: (v) {
                     _haptic();
                     settings.update(liveCountdownDuringLesson: v);
@@ -1856,7 +1869,7 @@ class SettingsScreenState extends State<SettingsScreen>
                     style: TextStyle(color: titleColor)),
                 leading: Icon(Icons.free_breakfast_outlined,
                     size: 22.0, color: iconColor),
-                trailing: Switch(
+                trailing: AdaptiveLiquidGlassSwitch(
                   onChanged: (v) {
                     _haptic();
                     settings.update(liveCountdownDuringBreak: v);
@@ -1879,7 +1892,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 Icon(Icons.play_arrow_rounded, size: 22.0, color: iconColor),
             title: Text('startpage'.i18n, style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<Pages>(
+              child: AdaptiveLiquidGlassDropdown<Pages>(
                 value: settings.startPage,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -1922,7 +1935,7 @@ class SettingsScreenState extends State<SettingsScreen>
             leading: Icon(Icons.language_rounded, size: 22.0, color: iconColor),
             title: Text('language'.i18n, style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
+              child: AdaptiveLiquidGlassDropdown<String>(
                 value: settings.language,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -1970,7 +1983,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 Icon(Icons.vibration_rounded, size: 22.0, color: iconColor),
             title: Text('vibrate'.i18n, style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<VibrationStrength>(
+              child: AdaptiveLiquidGlassDropdown<VibrationStrength>(
                 value: settings.vibrate,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -2021,6 +2034,61 @@ class SettingsScreenState extends State<SettingsScreen>
 
       // ── APPEARANCE ───────────────────────────────────────────
 
+      // Standalone iOS 26+ Native Liquid Glass UI Mode
+      if (IosLiquidGlassService.isSupported)
+        _SettingsSection(
+          category: 'appearance',
+          searchTerms: [
+            'liquid glass',
+            'glass',
+            'üveg',
+            'ios 26',
+            'natív',
+            'native',
+            'apple',
+          ],
+          items: [
+            PanelButton(
+              padding: const EdgeInsets.only(
+                  left: 14.0, right: 8.0, top: 4.0, bottom: 4.0),
+              onPressed: () {
+                _haptic();
+                settings.update(iosLiquidGlass: !settings.iosLiquidGlass);
+                setState(() {});
+              },
+              leading:
+                  Icon(Icons.blur_on_rounded, size: 22.0, color: iconColor),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'ios_liquid_glass_title'.i18n,
+                    style: TextStyle(color: titleColor),
+                  ),
+                  const SizedBox(height: 2.0),
+                  Text(
+                    'ios_liquid_glass_sub'.i18n,
+                    style: TextStyle(
+                      fontSize: 12.0,
+                      fontWeight: FontWeight.w400,
+                      color: valueColor,
+                    ),
+                  ),
+                ],
+              ),
+              trailing: AdaptiveLiquidGlassSwitch(
+                value: settings.iosLiquidGlass,
+                onChanged: (v) {
+                  _haptic();
+                  settings.update(iosLiquidGlass: v);
+                  setState(() {});
+                },
+              ),
+            ),
+          ],
+        ),
+
       // Theme (dropdown)
       _SettingsSection(
         category: 'appearance',
@@ -2030,7 +2098,7 @@ class SettingsScreenState extends State<SettingsScreen>
             leading: Icon(Icons.wb_sunny_rounded, size: 22.0, color: iconColor),
             title: Text('theme'.i18n, style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<ThemeMode>(
+              child: AdaptiveLiquidGlassDropdown<ThemeMode>(
                 value: settings.theme,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -2116,7 +2184,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title:
                 Text("shadow_effect".i18n, style: TextStyle(color: titleColor)),
             leading: Icon(Icons.nightlight_round, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) {
                 _haptic();
                 settings.update(shadowEffect: v);
@@ -2155,7 +2223,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title:
                 Text('navbar_style'.i18n, style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
+              child: AdaptiveLiquidGlassDropdown<String>(
                 value: settings.navbarStyle,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -2171,11 +2239,6 @@ class SettingsScreenState extends State<SettingsScreen>
                   color: valueColor,
                 ),
                 items: [
-                  if (IosLiquidGlassService.isSupported)
-                    DropdownMenuItem(
-                      value: 'liquid_glass',
-                      child: Text('navbar_style_liquid_glass'.i18n),
-                    ),
                   DropdownMenuItem(
                     value: 'floating',
                     child: Text('navbar_style_floating'.i18n),
@@ -2243,7 +2306,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title: Text('subject_icon_pack'.i18n,
                 style: TextStyle(color: titleColor)),
             trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<IconPack>(
+              child: AdaptiveLiquidGlassDropdown<IconPack>(
                 value: settings.iconPack,
                 isDense: true,
                 borderRadius: BorderRadius.circular(16.0),
@@ -2315,7 +2378,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title: Text("rename_subjects".i18n,
                 style: TextStyle(color: titleColor)),
             leading: Icon(Icons.school_outlined, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 _haptic();
                 settings.update(renamedSubjectsEnabled: v);
@@ -2332,7 +2395,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title: Text("rename_teachers".i18n,
                 style: TextStyle(color: titleColor)),
             leading: Icon(Icons.person_rounded, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 _haptic();
                 settings.update(renamedTeachersEnabled: v);
@@ -2412,7 +2475,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 style: TextStyle(color: titleColor)),
             leading:
                 Icon(Icons.bar_chart_rounded, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) {
                 _haptic();
                 settings.update(graphClassAvg: v);
@@ -2460,7 +2523,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 style: TextStyle(color: titleColor)),
             leading:
                 Icon(Icons.card_giftcard_rounded, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 _haptic();
                 settings.update(gradeOpeningFun: v);
@@ -2476,7 +2539,7 @@ class SettingsScreenState extends State<SettingsScreen>
               title: Text('surprise_style'.i18n,
                   style: TextStyle(color: titleColor)),
               trailing: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
+                child: AdaptiveLiquidGlassDropdown<String>(
                   value: const {
                     'backpack',
                     'gift_box',
@@ -2587,7 +2650,7 @@ class SettingsScreenState extends State<SettingsScreen>
                 Text("goodstudent".i18n, style: TextStyle(color: titleColor)),
             leading:
                 Icon(Icons.how_to_reg_rounded, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 if (v) {
                   showDialog(
@@ -2649,7 +2712,7 @@ class SettingsScreenState extends State<SettingsScreen>
             title:
                 Text("presentation".i18n, style: TextStyle(color: titleColor)),
             leading: Icon(Icons.tv_rounded, size: 22.0, color: iconColor),
-            trailing: Switch(
+            trailing: AdaptiveLiquidGlassSwitch(
               onChanged: (v) async {
                 _haptic();
                 settings.update(presentationMode: v);
@@ -3073,7 +3136,7 @@ class SettingsScreenState extends State<SettingsScreen>
                   ),
                 ],
               ),
-              trailing: Switch(
+              trailing: AdaptiveLiquidGlassSwitch(
                 value: settings.shizukuAutoUpdate,
                 onChanged: (v) async {
                   _haptic();
@@ -3266,7 +3329,7 @@ class SettingsScreenState extends State<SettingsScreen>
                       .withValues(alpha: syncEnabled ? .95 : .25),
                 ),
                 trailingDivider: true,
-                trailing: Switch(
+                trailing: AdaptiveLiquidGlassSwitch(
                   onChanged: (v) {
                     _haptic();
                     wear.setSyncEnabled(v);

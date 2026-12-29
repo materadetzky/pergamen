@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:custom_sliding_segmented_control/custom_sliding_segmented_control.dart';
 import 'package:folio/theme/colors/colors.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class CustomSegmentedControl extends StatelessWidget {
   final void Function(int)? onChanged;
@@ -20,8 +21,28 @@ class CustomSegmentedControl extends StatelessWidget {
     this.height = 40,
   });
 
+  static String? _extractLabel(Widget w) {
+    if (w is Text) return w.data;
+    if (w is Tab && w.text != null) return w.text;
+    if (w is Padding && w.child != null) return _extractLabel(w.child!);
+    if (w is Center && w.child != null) return _extractLabel(w.child!);
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (isIosLiquidGlassEnabled(context)) {
+      final extracted = children.map(_extractLabel).toList();
+      if (extracted.every((e) => e != null && e.isNotEmpty)) {
+        return IosLiquidGlassSegmentedControl(
+          labels: extracted.cast<String>(),
+          selectedIndex: value,
+          height: height,
+          onChanged: (idx) => onChanged?.call(idx),
+        );
+      }
+    }
+
     Map<int, Widget> finalChildren = {};
 
     var i = 0;

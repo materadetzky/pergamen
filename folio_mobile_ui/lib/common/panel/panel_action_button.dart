@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class PanelActionButton extends StatelessWidget {
   const PanelActionButton({
@@ -18,6 +19,35 @@ class PanelActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (isIosLiquidGlassEnabled(context)) {
+      return IosLiquidGlassContainer(
+        cornerRadius: 18.0,
+        interactive: true,
+        padding: padding,
+        onTap: onPressed,
+        child: ListTile(
+          leading: leading != null
+              ? Theme(
+                  data: Theme.of(context).copyWith(
+                      iconTheme: IconThemeData(
+                          color: Theme.of(context).colorScheme.primary)),
+                  child: leading!,
+                )
+              : null,
+          trailing: trailing,
+          title: title != null
+              ? DefaultTextStyle(
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium!
+                      .copyWith(fontWeight: FontWeight.w600, fontSize: 15.0),
+                  child: title!)
+              : null,
+          contentPadding: EdgeInsets.zero,
+          visualDensity: VisualDensity.compact,
+        ),
+      );
+    }
     return RawMaterialButton(
       onPressed: onPressed,
       padding: padding,

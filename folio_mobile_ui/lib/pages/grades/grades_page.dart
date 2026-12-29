@@ -12,6 +12,7 @@ import 'package:folio_kreta_api/providers/grade_provider.dart';
 import 'package:folio_mobile_ui/common/average_display.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/common/panel/panel.dart';
 import 'package:folio_mobile_ui/common/trend_display.dart';
 import 'package:folio_mobile_ui/common/widgets/cretification/certification_tile.dart';
@@ -355,25 +356,36 @@ class _GradesPageState extends State<GradesPage>
                     child: Row(
                       children: [
                         if (Navigator.of(context).canPop()) ...[
-                          GestureDetector(
-                            onTap: () => Navigator.of(context).maybePop(),
-                            child: Container(
-                              padding: const EdgeInsets.all(8.0),
-                              decoration: BoxDecoration(
-                                color: colorScheme.onPrimaryContainer
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Icon(
-                                Icons.arrow_back_ios_new_rounded,
-                                size: 18.0,
-                                color: colorScheme.onPrimaryContainer,
+                          if (settings.iosLiquidGlass)
+                            IosLiquidGlassButton(
+                              sfSymbol: 'chevron.left',
+                              isCircle: true,
+                              height: 38.0,
+                              iconSize: 15.0,
+                              foregroundColor: colorScheme.onPrimaryContainer,
+                              onTap: () => Navigator.of(context).maybePop(),
+                            )
+                          else
+                            GestureDetector(
+                              onTap: () => Navigator.of(context).maybePop(),
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                child: Icon(
+                                  Icons.arrow_back_ios_new_rounded,
+                                  size: 18.0,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
-                          ),
                           const SizedBox(width: 12.0),
                         ],
                         if (!Navigator.of(context).canPop() &&
+                            !settings.iosLiquidGlass &&
                             settings.navbarStyle == 'top_left')
                           const Flexible(
                             child: Align(
@@ -396,78 +408,123 @@ class _GradesPageState extends State<GradesPage>
                           ),
                         const Spacer(),
                         if (currentAvg > 0)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: colorScheme.onPrimaryContainer
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              currentAvg.toStringAsFixed(2),
-                              style: TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
-                                color: colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ),
+                          settings.iosLiquidGlass
+                              ? IosLiquidGlassContainer(
+                                  cornerRadius: 14.0,
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 11, vertical: 6),
+                                  child: Text(
+                                    currentAvg.toStringAsFixed(2),
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                )
+                              : Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.onPrimaryContainer
+                                        .withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    currentAvg.toStringAsFixed(2),
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: colorScheme.onPrimaryContainer,
+                                    ),
+                                  ),
+                                ),
                         if (_sheetController == null &&
                             _tabController.index == 1 &&
                             !isCalcMode) ...[
                           const SizedBox(width: 8.0),
-                          GestureDetector(
-                            onTap: () => _openCalculator(context),
-                            child: Container(
-                              padding: const EdgeInsets.all(8.0),
-                              decoration: BoxDecoration(
-                                color: colorScheme.onPrimaryContainer
-                                    .withValues(alpha: 0.15),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Icon(
-                                Icons.calculate_outlined,
-                                size: 18.0,
-                                color: colorScheme.onPrimaryContainer,
+                          if (settings.iosLiquidGlass)
+                            IosLiquidGlassButton(
+                              sfSymbol: 'plus.forwardslash.minus',
+                              isCircle: true,
+                              height: 38.0,
+                              iconSize: 15.5,
+                              foregroundColor: colorScheme.onPrimaryContainer,
+                              onTap: () => _openCalculator(context),
+                            )
+                          else
+                            GestureDetector(
+                              onTap: () => _openCalculator(context),
+                              child: Container(
+                                padding: const EdgeInsets.all(8.0),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.onPrimaryContainer
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(12.0),
+                                ),
+                                child: Icon(
+                                  Icons.calculate_outlined,
+                                  size: 18.0,
+                                  color: colorScheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
-                          ),
                         ],
                       ],
                     ),
                   ),
-                  TabBar(
-                    controller: _tabController,
-                    dividerColor: Colors.transparent,
-                    labelColor: colorScheme.secondary,
-                    unselectedLabelColor:
-                        colorScheme.onPrimaryContainer.withValues(alpha: 0.65),
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                  if (settings.iosLiquidGlass)
+                    AnimatedBuilder(
+                      animation: _tabController,
+                      builder: (context, _) => Padding(
+                        padding:
+                            const EdgeInsets.fromLTRB(16.0, 10.0, 16.0, 14.0),
+                        child: IosLiquidGlassSegmentedControl(
+                          labels: [
+                            'subjects_tab'.i18n,
+                            'grades_tab'.i18n,
+                          ],
+                          selectedIndex: _tabController.index,
+                          height: 36.0,
+                          onChanged: (idx) {
+                            performHapticFeedback(settings.vibrate);
+                            _tabController.animateTo(idx);
+                          },
+                        ),
+                      ),
+                    )
+                  else
+                    TabBar(
+                      controller: _tabController,
+                      dividerColor: Colors.transparent,
+                      labelColor: colorScheme.secondary,
+                      unselectedLabelColor: colorScheme.onPrimaryContainer
+                          .withValues(alpha: 0.65),
+                      labelStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13.5,
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                          horizontal: 8.0, vertical: 6.0),
+                      isScrollable: false,
+                      indicator: BoxDecoration(
+                        color: colorScheme.secondary.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(14.0),
+                      ),
+                      overlayColor:
+                          WidgetStateProperty.all(Colors.transparent),
+                      splashFactory: NoSplash.splashFactory,
+                      padding: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
+                      tabs: [
+                        Tab(text: 'subjects_tab'.i18n),
+                        Tab(text: 'grades_tab'.i18n),
+                      ],
                     ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w500,
-                      fontSize: 13.5,
-                    ),
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 8.0, vertical: 6.0),
-                    isScrollable: false,
-                    indicator: BoxDecoration(
-                      color: colorScheme.secondary.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(14.0),
-                    ),
-                    overlayColor:
-                        WidgetStateProperty.all(Colors.transparent),
-                    splashFactory: NoSplash.splashFactory,
-                    padding: const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
-                    tabs: [
-                      Tab(text: 'subjects_tab'.i18n),
-                      Tab(text: 'grades_tab'.i18n),
-                    ],
-                  ),
                 ],
               ),
             ),

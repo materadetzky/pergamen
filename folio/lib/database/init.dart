@@ -79,6 +79,8 @@ const settingsDB = DatabaseStruct("settings", {
   "navbar_order": String,
   // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing')
   "navbar_style": String,
+  // full native iOS 26+ Liquid Glass UI mode
+  "ios_liquid_glass": int,
   // surprise grade opening animation style
   "surprise_grade_style": String,
   // shizuku / porter / dhizuku / shevery / manual_adb privileged auto-update scheduling

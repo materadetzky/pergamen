@@ -33,6 +33,7 @@ import 'package:folio_mobile_ui/screens/navigation/top_left_nav_pill.dart';
 import 'package:folio_mobile_ui/screens/settings/school_breaks_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:folio_mobile_ui/common/haptic.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import 'home_page.i18n.dart';
 import 'package:folio/ui/filter/widgets.dart';
@@ -268,7 +269,8 @@ class HomePageState extends State<HomePage> with TickerProviderStateMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (settings.navbarStyle == 'top_left') ...[
+                            if (!settings.iosLiquidGlass &&
+                                settings.navbarStyle == 'top_left') ...[
                               Row(
                                 children: [
                                   const TopLeftNavPill(currentPage: 'home'),
@@ -747,6 +749,19 @@ class _HomeCategoryBar extends StatelessWidget implements PreferredSizeWidget {
       animation: tabController,
       builder: (context, _) {
         final selected = tabController.index;
+        if (isIosLiquidGlassEnabled(context)) {
+          return Container(
+            height: 52.0,
+            padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 10.0),
+            alignment: Alignment.center,
+            child: IosLiquidGlassSegmentedControl(
+              labels: labels,
+              selectedIndex: selected,
+              height: 36.0,
+              onChanged: onTap,
+            ),
+          );
+        }
         final colorScheme = Theme.of(context).colorScheme;
 
         return Container(
