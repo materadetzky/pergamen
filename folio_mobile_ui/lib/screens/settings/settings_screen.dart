@@ -32,6 +32,7 @@ import 'package:folio/api/providers/live_card_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/models/icon_pack.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/colors/colors.dart';
@@ -1193,7 +1194,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.26",
+                                  "Pergamen v1.2.27",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -2170,6 +2171,11 @@ class SettingsScreenState extends State<SettingsScreen>
                   color: valueColor,
                 ),
                 items: [
+                  if (IosLiquidGlassService.isSupported)
+                    DropdownMenuItem(
+                      value: 'liquid_glass',
+                      child: Text('navbar_style_liquid_glass'.i18n),
+                    ),
                   DropdownMenuItem(
                     value: 'floating',
                     child: Text('navbar_style_floating'.i18n),

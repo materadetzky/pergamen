@@ -6,6 +6,7 @@ import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:folio/helpers/quick_actions.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/shizuku_service.dart';
 import 'package:folio/theme/observer.dart';
@@ -17,6 +18,7 @@ import 'package:folio_kreta_api/providers/grade_provider.dart';
 import 'package:folio_mobile_ui/common/profile_image/profile_image.dart';
 import 'package:folio_mobile_ui/common/system_chrome.dart';
 import 'package:folio_mobile_ui/screens/navigation/fab_nav_menu.dart';
+import 'package:folio_mobile_ui/screens/navigation/ios_liquid_glass_navbar.dart';
 import 'package:folio_mobile_ui/screens/navigation/more_menu.dart';
 import 'package:folio_mobile_ui/screens/navigation/nabar.dart';
 import 'package:folio_mobile_ui/screens/navigation/navbar_item.dart';
@@ -254,6 +256,8 @@ class NavigationScreenState extends State<NavigationScreen>
     //     SvgTheme(currentColor: Theme.of(context).colorScheme.primary);
 
     final String navStyle = settings.navbarStyle;
+    final bool isLiquidGlass =
+        navStyle == 'liquid_glass' && IosLiquidGlassService.isSupported;
     final bool hasFloatingBottomBar = navStyle == 'floating' ||
         navStyle == 'connected' ||
         navStyle == 'morphing';
@@ -305,7 +309,8 @@ class NavigationScreenState extends State<NavigationScreen>
         return false;
       },
       child: Scaffold(
-        extendBody: hasFloatingBottomBar || navStyle == 'fab_menu',
+        extendBody:
+            hasFloatingBottomBar || isLiquidGlass || navStyle == 'fab_menu',
         body: Stack(
           alignment: Alignment.bottomCenter,
           children: [
@@ -314,7 +319,7 @@ class NavigationScreenState extends State<NavigationScreen>
               initialRoute: selected.name,
               onGenerateRoute: (settings) => navigationRouteHandler(settings),
             ),
-            if (!hasFloatingBottomBar)
+            if (!hasFloatingBottomBar && !isLiquidGlass)
               const Positioned(
                 left: 0,
                 right: 0,
@@ -331,27 +336,39 @@ class NavigationScreenState extends State<NavigationScreen>
               ),
           ],
         ),
-        bottomNavigationBar: isDocked
-            ? Navbar(
-                selectedIndex: selected.index,
-                onSelected: onPageSelected,
-                style: 'docked',
-                items: navItems,
+        bottomNavigationBar: isLiquidGlass
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const StatusBar(),
+                  IosLiquidGlassNavbar(
+                    selectedIndex: selected.index,
+                    navbarOrder: navbarOrder,
+                    onSelected: onPageSelected,
+                  ),
+                ],
               )
-            : (hasFloatingBottomBar
-                ? Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const StatusBar(),
-                      Navbar(
-                        selectedIndex: selected.index,
-                        onSelected: onPageSelected,
-                        style: navStyle,
-                        items: navItems,
-                      ),
-                    ],
+            : (isDocked
+                ? Navbar(
+                    selectedIndex: selected.index,
+                    onSelected: onPageSelected,
+                    style: 'docked',
+                    items: navItems,
                   )
-                : null),
+                : (hasFloatingBottomBar
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const StatusBar(),
+                          Navbar(
+                            selectedIndex: selected.index,
+                            onSelected: onPageSelected,
+                            style: navStyle,
+                            items: navItems,
+                          ),
+                        ],
+                      )
+                    : null)),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/theme/colors/colors.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
@@ -131,6 +132,12 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
     final colorScheme = Theme.of(context).colorScheme;
     final isFull = _navbarItems.length >= _maxNavbarItems;
     final styleOptions = <({String key, String label, IconData icon})>[
+      if (IosLiquidGlassService.isSupported)
+        (
+          key: 'liquid_glass',
+          label: _s('navbar_style_liquid_glass'),
+          icon: Icons.blur_on_rounded,
+        ),
       (
         key: 'floating',
         label: _s('navbar_style_floating'),
@@ -230,11 +237,16 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
             ),
             child: Column(
               children: [
-                for (int row = 0; row < 2; row++) ...[
-                  if (row > 0) const SizedBox(height: 4.0),
+                for (int start = 0; start < styleOptions.length; start += 3) ...[
+                  if (start > 0) const SizedBox(height: 4.0),
                   Row(
                     children: styleOptions
-                        .sublist(row * 3, (row + 1) * 3)
+                        .sublist(
+                          start,
+                          start + 3 > styleOptions.length
+                              ? styleOptions.length
+                              : start + 3,
+                        )
                         .map((opt) {
                       final selected = settings.navbarStyle == opt.key;
                       return Expanded(

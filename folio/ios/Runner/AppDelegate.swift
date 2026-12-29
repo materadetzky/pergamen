@@ -1,4 +1,6 @@
 import UIKit
+import SwiftUI
+import Combine
 import background_fetch
 #if canImport(ActivityKit)
 import ActivityKit
@@ -173,6 +175,28 @@ func setupCrashHandler() {
                 }
             })
 
+            let liquidGlassChannel = FlutterMethodChannel(
+                name: "app.pergamen.students/liquid_glass",
+                binaryMessenger: controller.binaryMessenger
+            )
+            liquidGlassChannel.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+                if call.method == "isSupported" {
+                    if #available(iOS 26.0, *) {
+                        result(true)
+                    } else {
+                        result(false)
+                    }
+                } else {
+                    result(FlutterMethodNotImplemented)
+                }
+            })
+
+            if let registrar = self.registrar(forPlugin: "PergamenLiquidGlassNavbarPlugin") {
+                let factory = PergamenLiquidGlassNavbarFactory(messenger: controller.binaryMessenger)
+                registrar.register(factory, withId: "app.pergamen.students/liquid_glass_navbar")
+                writePergamenLog("LiquidGlassNavbarFactory registered successfully.")
+            }
+
             writePergamenLog("7. Method channel configured successfully.")
         } else {
             writePergamenLog("6. Warning: rootViewController is not FlutterViewController")
@@ -331,5 +355,443 @@ func setupCrashHandler() {
             return ActivityAuthorizationInfo().areActivitiesEnabled
         }
         return false
+    }
+}
+
+// MARK: - iOS 26+ Native Liquid Glass Navbar & Menu PlatformView
+
+final class PergamenLiquidGlassNavbarFactory: NSObject, FlutterPlatformViewFactory {
+    private let messenger: FlutterBinaryMessenger
+
+    init(messenger: FlutterBinaryMessenger) {
+        self.messenger = messenger
+        super.init()
+    }
+
+    func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+        return FlutterStandardMessageCodec.sharedInstance()
+    }
+
+    func create(
+        withFrame frame: CGRect,
+        viewIdentifier viewId: Int64,
+        arguments args: Any?
+    ) -> FlutterPlatformView {
+        if #available(iOS 26.0, *) {
+            return PergamenLiquidGlassNavbarView(
+                frame: frame,
+                viewId: viewId,
+                args: args,
+                messenger: messenger
+            )
+        } else {
+            return PergamenFallbackEmptyPlatformView(
+                frame: frame,
+                viewId: viewId,
+                messenger: messenger
+            )
+        }
+    }
+}
+
+final class PergamenFallbackEmptyPlatformView: NSObject, FlutterPlatformView {
+    private let container: UIView
+    private let channel: FlutterMethodChannel
+
+    init(frame: CGRect, viewId: Int64, messenger: FlutterBinaryMessenger) {
+        self.container = UIView(frame: frame)
+        self.container.backgroundColor = .clear
+        self.channel = FlutterMethodChannel(
+            name: "app.pergamen.students/liquid_glass_navbar_\(viewId)",
+            binaryMessenger: messenger
+        )
+        super.init()
+        self.channel.setMethodCallHandler { _, result in result(nil) }
+    }
+
+    func view() -> UIView {
+        return container
+    }
+}
+
+@available(iOS 26.0, *)
+struct PergamenMorePageItem: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let sfSymbol: String
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassMoreStore: ObservableObject {
+    @Published var isDark: Bool = false
+    @Published var tintColor: Color = .accentColor
+    @Published var userName: String = ""
+    @Published var profileTitle: String = "Profil"
+    @Published var settingsTitle: String = "Beállítások"
+    @Published var updateTitle: String = "Frissítés elérhető"
+    @Published var moreLabel: String = "Több"
+    @Published var hasUpdate: Bool = false
+    @Published var avatarImage: UIImage? = nil
+    @Published var morePages: [PergamenMorePageItem] = []
+}
+
+@available(iOS 26.0, *)
+struct PergamenLiquidGlassMoreMenuView: View {
+    @ObservedObject var store: PergamenLiquidGlassMoreStore
+    let onAction: (String) -> Void
+
+    var body: some View {
+        GlassEffectContainer {
+            Menu {
+                Section {
+                    Button {
+                        onAction("profile")
+                    } label: {
+                        Label(
+                            store.userName.isEmpty
+                                ? store.profileTitle
+                                : "\(store.userName) — \(store.profileTitle)",
+                            systemImage: "person.crop.circle.fill"
+                        )
+                    }
+                }
+
+                if !store.morePages.isEmpty {
+                    Section {
+                        ForEach(store.morePages) { item in
+                            Button {
+                                onAction("page:\(item.id)")
+                            } label: {
+                                Label(item.title, systemImage: item.sfSymbol)
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    if store.hasUpdate {
+                        Button {
+                            onAction("update")
+                        } label: {
+                            Label(store.updateTitle, systemImage: "arrow.down.circle.fill")
+                        }
+                    }
+                    Button {
+                        onAction("settings")
+                    } label: {
+                        Label(store.settingsTitle, systemImage: "gearshape.fill")
+                    }
+                }
+            } label: {
+                ZStack(alignment: .topTrailing) {
+                    Group {
+                        if let avatar = store.avatarImage {
+                            Image(uiImage: avatar)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 34, height: 34)
+                                .clipShape(Circle())
+                        } else {
+                            Image(systemName: "person.crop.circle.fill")
+                                .symbolRenderingMode(.hierarchical)
+                                .font(.system(size: 24, weight: .semibold))
+                                .foregroundStyle(store.tintColor)
+                        }
+                    }
+                    .frame(width: 52, height: 52)
+
+                    if store.hasUpdate {
+                        Circle()
+                            .fill(Color.red)
+                            .frame(width: 10, height: 10)
+                            .offset(x: -4, y: 4)
+                    }
+                }
+                .contentShape(Circle())
+                .glassEffect(.regular.interactive(), in: Circle())
+            }
+            .menuOrder(.fixed)
+            .accessibilityLabel(Text(store.moreLabel))
+        }
+        .tint(store.tintColor)
+        .environment(\.colorScheme, store.isDark ? .dark : .light)
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassPassthroughContainer: UIView {
+    weak var tabBar: UITabBar?
+    weak var moreHostView: UIView?
+    var moreCenterYConstraint: NSLayoutConstraint?
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let bar = tabBar, let constraint = moreCenterYConstraint else { return }
+        bar.layoutIfNeeded()
+        let barSafeMidY = bar.safeAreaLayoutGuide.layoutFrame.midY
+        if let platter = bar.subviews.first(where: { !$0.isHidden && $0.frame.height >= 40 && $0.frame.height <= 72 }) {
+            let offset = platter.frame.midY - barSafeMidY
+            if abs(constraint.constant - offset) > 0.5 {
+                constraint.constant = offset
+            }
+        } else if abs(constraint.constant) > 0.5 {
+            constraint.constant = 0
+        }
+    }
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        if let more = moreHostView, !more.isHidden {
+            let ptInMore = convert(point, to: more)
+            if more.bounds.insetBy(dx: -4, dy: -4).contains(ptInMore) {
+                return more.hitTest(ptInMore, with: event) ?? more
+            }
+        }
+        let hit = super.hitTest(point, with: event)
+        if hit === self {
+            if let bar = tabBar, point.y >= 0 && point.y < bar.frame.minY {
+                let ptInBar = CGPoint(x: point.x - bar.frame.minX, y: 8)
+                if let forwarded = bar.hitTest(ptInBar, with: event), forwarded !== bar {
+                    return forwarded
+                }
+            }
+            return nil
+        }
+        return hit
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassNavbarView: NSObject, FlutterPlatformView, UITabBarDelegate {
+    private let channel: FlutterMethodChannel
+    private let container: PergamenLiquidGlassPassthroughContainer
+    private let tabBar: UITabBar
+    private let moreStore: PergamenLiquidGlassMoreStore
+    private var hostingController: UIHostingController<PergamenLiquidGlassMoreMenuView>?
+
+    private var currentTabs: [String] = []
+    private var currentLabels: [String] = []
+    private var currentIndex: Int = 0
+    private var lastAvatarBase64: String = ""
+
+    init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
+        self.channel = FlutterMethodChannel(
+            name: "app.pergamen.students/liquid_glass_navbar_\(viewId)",
+            binaryMessenger: messenger
+        )
+        self.container = PergamenLiquidGlassPassthroughContainer(frame: frame)
+        self.tabBar = UITabBar(frame: .zero)
+        self.moreStore = PergamenLiquidGlassMoreStore()
+
+        super.init()
+
+        container.backgroundColor = .clear
+        // Clip drop shadow overflow while 14pt top headroom allows the iOS 26
+        // Liquid Glass selection droplet to morph freely above the bar top edge.
+        container.clipsToBounds = true
+
+        let appearance = UITabBarAppearance()
+        appearance.configureWithDefaultBackground()
+        appearance.shadowColor = .clear
+        appearance.shadowImage = UIImage()
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
+        tabBar.shadowImage = UIImage()
+        tabBar.clipsToBounds = false
+        tabBar.layer.shadowOpacity = 0
+        tabBar.translatesAutoresizingMaskIntoConstraints = false
+        tabBar.delegate = self
+
+        let menuView = PergamenLiquidGlassMoreMenuView(store: moreStore) { [weak self] action in
+            self?.channel.invokeMethod("onMenuAction", arguments: ["action": action])
+        }
+        let host = UIHostingController(rootView: menuView)
+        host.view.backgroundColor = .clear
+        host.view.isOpaque = false
+        host.safeAreaRegions = []
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        self.hostingController = host
+
+        container.addSubview(tabBar)
+        container.addSubview(host.view)
+        container.tabBar = tabBar
+        container.moreHostView = host.view
+
+        let barTop = tabBar.topAnchor.constraint(equalTo: container.topAnchor, constant: 14)
+        let barBottom = tabBar.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        let moreWidth = host.view.widthAnchor.constraint(equalToConstant: 52)
+        let moreHeight = host.view.heightAnchor.constraint(equalToConstant: 52)
+        let moreCenterY = host.view.centerYAnchor.constraint(equalTo: tabBar.safeAreaLayoutGuide.centerYAnchor)
+
+        barTop.priority = .defaultHigh
+        barBottom.priority = .defaultHigh
+        moreHeight.priority = .defaultHigh
+        moreCenterY.priority = .defaultHigh
+        container.moreCenterYConstraint = moreCenterY
+
+        NSLayoutConstraint.activate([
+            tabBar.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            tabBar.trailingAnchor.constraint(equalTo: host.view.leadingAnchor, constant: 10),
+            barTop,
+            barBottom,
+            host.view.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -16),
+            moreWidth,
+            moreHeight,
+            moreCenterY,
+        ])
+
+        if let dict = args as? [String: Any] {
+            applyConfig(dict, initial: true)
+        }
+
+        channel.setMethodCallHandler { [weak self] call, result in
+            guard let self = self else {
+                result(nil)
+                return
+            }
+            if call.method == "updateConfig" {
+                if let dict = call.arguments as? [String: Any] {
+                    self.applyConfig(dict, initial: false)
+                }
+                result(nil)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+
+    func view() -> UIView {
+        return container
+    }
+
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard let items = tabBar.items, let idx = items.firstIndex(of: item) else { return }
+        currentIndex = idx
+        channel.invokeMethod("onTabSelected", arguments: ["index": idx])
+    }
+
+    private func applyConfig(_ dict: [String: Any], initial: Bool) {
+        let tabs = (dict["tabs"] as? [String]) ?? ["home", "grades", "timetable"]
+        let labels = (dict["labels"] as? [String]) ?? tabs
+        let selectedIndex = (dict["selectedIndex"] as? NSNumber)?.intValue ?? 0
+        let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
+
+        container.overrideUserInterfaceStyle = isDark ? .dark : .light
+        moreStore.isDark = isDark
+
+        if let tintNumber = dict["tint"] as? NSNumber {
+            let uiTint = Self.colorFromARGB(tintNumber.intValue)
+            tabBar.tintColor = uiTint
+            moreStore.tintColor = Color(uiColor: uiTint)
+        }
+
+        if let moreLabel = dict["moreLabel"] as? String, !moreLabel.isEmpty {
+            moreStore.moreLabel = moreLabel
+        }
+        if let userName = dict["userName"] as? String {
+            moreStore.userName = userName
+        }
+        if let profileTitle = dict["profileTitle"] as? String, !profileTitle.isEmpty {
+            moreStore.profileTitle = profileTitle
+        }
+        if let settingsTitle = dict["settingsTitle"] as? String, !settingsTitle.isEmpty {
+            moreStore.settingsTitle = settingsTitle
+        }
+        if let updateTitle = dict["updateTitle"] as? String, !updateTitle.isEmpty {
+            moreStore.updateTitle = updateTitle
+        }
+        if let hasUpdate = (dict["hasUpdate"] as? NSNumber)?.boolValue {
+            moreStore.hasUpdate = hasUpdate
+        }
+
+        let avatarBase64 = (dict["avatarBase64"] as? String) ?? ""
+        if avatarBase64 != lastAvatarBase64 {
+            lastAvatarBase64 = avatarBase64
+            if !avatarBase64.isEmpty,
+               let data = Data(base64Encoded: avatarBase64, options: .ignoreUnknownCharacters),
+               let img = UIImage(data: data) {
+                moreStore.avatarImage = img
+            } else {
+                moreStore.avatarImage = nil
+            }
+        }
+
+        if let rawMorePages = dict["morePages"] as? [[String: Any]] {
+            let parsed: [PergamenMorePageItem] = rawMorePages.compactMap { entry in
+                guard let id = entry["id"] as? String,
+                      let title = entry["title"] as? String else { return nil }
+                return PergamenMorePageItem(
+                    id: id,
+                    title: title,
+                    sfSymbol: Self.sfSymbols(for: id).selected
+                )
+            }
+            if moreStore.morePages != parsed {
+                moreStore.morePages = parsed
+            }
+        }
+
+        let needsRebuildItems = initial || tabs != currentTabs || labels != currentLabels
+        if needsRebuildItems {
+            currentTabs = tabs
+            currentLabels = labels
+            var builtItems: [UITabBarItem] = []
+            for i in 0..<tabs.count {
+                let pageId = tabs[i]
+                let title = i < labels.count ? labels[i] : pageId
+                let syms = Self.sfSymbols(for: pageId)
+                let img = UIImage(systemName: syms.unselected)
+                let selImg = UIImage(systemName: syms.selected) ?? img
+                let item = UITabBarItem(title: title, image: img, selectedImage: selImg)
+                item.tag = i
+                builtItems.append(item)
+            }
+            tabBar.items = builtItems
+        }
+
+        if let items = tabBar.items, !items.isEmpty {
+            let clamped = max(0, min(selectedIndex, items.count - 1))
+            if needsRebuildItems || currentIndex != clamped || tabBar.selectedItem == nil {
+                currentIndex = clamped
+                UIView.performWithoutAnimation {
+                    tabBar.selectedItem = items[clamped]
+                }
+            }
+        }
+    }
+
+    private static func sfSymbols(for pageId: String) -> (unselected: String, selected: String) {
+        switch pageId {
+        case "home":
+            let day = Calendar.current.component(.day, from: Date())
+            let daySym = "\(day).calendar"
+            if UIImage(systemName: daySym) != nil {
+                return (daySym, daySym)
+            }
+            return ("calendar", "calendar")
+        case "grades":
+            return ("graduationcap", "graduationcap.fill")
+        case "timetable":
+            if UIImage(systemName: "calendar.badge.clock") != nil {
+                return ("calendar.badge.clock", "calendar.badge.clock")
+            }
+            return ("calendar", "calendar")
+        case "messages":
+            return ("tray", "tray.fill")
+        case "absences":
+            return ("person.crop.circle.badge.xmark", "person.crop.circle.badge.xmark")
+        case "notes":
+            return ("note.text", "note.text")
+        default:
+            return ("circle", "circle.fill")
+        }
+    }
+
+    private static func colorFromARGB(_ argb: Int) -> UIColor {
+        let u = UInt32(bitPattern: Int32(truncatingIfNeeded: argb))
+        let a = CGFloat((u >> 24) & 0xFF) / 255.0
+        let r = CGFloat((u >> 16) & 0xFF) / 255.0
+        let g = CGFloat((u >> 8) & 0xFF) / 255.0
+        let b = CGFloat(u & 0xFF) / 255.0
+        return UIColor(red: r, green: g, blue: b, alpha: a)
     }
 }

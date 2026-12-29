@@ -29,10 +29,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Select Xcode Version
+      - name: Select Xcode Version (iOS 26 SDK)
         run: |
           ls -d /Applications/Xcode* || true
-          sudo xcode-select -s /Applications/Xcode_16.app || sudo xcode-select -s /Applications/Xcode_16.0.app || sudo xcode-select -s /Applications/Xcode_16.1.app || sudo xcode-select -s /Applications/Xcode_16.2.app || sudo xcode-select -s /Applications/Xcode_15.4.app || sudo xcode-select -s /Applications/Xcode.app || true
+          sudo xcode-select -s /Applications/Xcode_26.6.app || sudo xcode-select -s /Applications/Xcode_26.5.app || sudo xcode-select -s /Applications/Xcode_26.4.app || sudo xcode-select -s /Applications/Xcode_26.app || sudo xcode-select -s /Applications/Xcode.app || true
           xcodebuild -version
 
       - name: Set up Java
@@ -91,7 +91,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-standard/Payload/Runner.app
 
           cd build-ipa-standard
-          zip -qry -9 ../output/Pergamen-1.2.26.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.27.ipa Payload
           cd ..
 
           # -------------------------------------------------------------
@@ -115,7 +115,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-full/Payload/Runner.app
 
           cd build-ipa-full
-          zip -qry -9 ../output/Pergamen-1.2.26-TrollStore.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.27-TrollStore.ipa Payload
           cd ..
 
           ls -lh output/
@@ -123,7 +123,7 @@ jobs:
       - name: Upload IPA Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.26-iOS
+          name: Pergamen-1.2.27-iOS
           path: output/*.ipa
           retention-days: 14
 
@@ -194,19 +194,19 @@ jobs:
           cd folio
           flutter build apk --release --flavor github
           mkdir -p ../output-apk
-          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.26.apk
+          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.27.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.26-Android
-          path: output-apk/Pergamen-1.2.26.apk
+          name: Pergamen-1.2.27-Android
+          path: output-apk/Pergamen-1.2.27.apk
           retention-days: 14
 
   create-release:
     name: Create Normal GitHub Release
     needs: [build-android, build-ios]
-    if: always() && needs.build-android.result == 'success'
+    if: always() && needs.build-android.result == 'success' && needs.build-ios.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -215,7 +215,7 @@ jobs:
       - name: Download Android APK Artifact
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.26-Android
+          name: Pergamen-1.2.27-Android
           path: release-assets/
 
       - name: Download iOS IPA Artifacts
@@ -223,7 +223,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.26-iOS
+          name: Pergamen-1.2.27-iOS
           path: release-assets/
 
       - name: List Release Assets
@@ -233,13 +233,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.2.26"
-          TITLE="Pergamen v1.2.26"
-          NOTES="## ✨ Újdonságok a Pergamen v1.2.26 kiadásban
+          TAG="v1.2.27"
+          TITLE="Pergamen v1.2.27"
+          NOTES="## ✨ Újdonságok a Pergamen v1.2.27 kiadásban
 
-          - 🗓️ **Egyéni órarend (BETA) kapcsoló javítás**: Az Egyéni órarend kapcsolója mostantól azonnal, alkalmazás-újraindítás nélkül átvált és frissül a Beállításokban és közvetlenül a szerkesztő fejlécében is.
-          - 🎨 **Material 3 kapcsolók (Switch) kontraszt javítás**: Minden kapcsoló jól látható, kontrasztos Material You csúszkát kapott világos, sötét és adaptív témában is.
-          - 🔒 **Tisztább Android jogosultságok (Uptodown kompatibilitás)**: Eltávolítottuk a felesleges teljes tárhely-hozzáférést (\`MANAGE_EXTERNAL_STORAGE\`), a frissítések és csatolmányok biztonságos alkalmazás-gyorsítótárat használnak."
+          - 🫧 **Valódi natív iOS 26+ Liquid Glass Navbar & Menü (iOS 26.0+)**: iOS 26.0 és újabb rendszert futtató iPhone-okon a **Beállítások → Megjelenés → Navbar stílusa** alatt megjelent az új **Liquid Glass** opció! Valódi Apple natív UIKit \`UITabBar\` és SwiftUI \`GlassEffectContainer\` / \`.glassEffect(.regular.interactive())\` + natív SwiftUI \`Menu\` komponenseket használ (nem utánzat), élő optikai fénytöréssel, interaktív csepp-animációval, SF Symbols ikonokkal és automatikus világos/sötét mód alkalmazkodással.
+          - 📱 **Okos rendszerverzió-felismerés**: A Liquid Glass opció kizárólag iOS 26.0+ készülékeken jelenik meg (iOS 18 és régebbi rendszereken, illetve Androidon rejtve marad).
+          - 📦 **Android & iOS csomagok**: Frissített Android APK, valamint Sideload és TrollStore iOS IPA telepítők."
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"

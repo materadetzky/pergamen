@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:background_fetch/background_fetch.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/push_notification_service.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -94,6 +95,12 @@ void main() async {
         await appendLog('3.1. PushNotificationService initialized');
       } catch (e) {
         await appendLog('3.1. PushNotificationService skipped: $e');
+      }
+
+      if (Platform.isIOS) {
+        await IosLiquidGlassService.initialize();
+        await appendLog(
+            '3.2. IosLiquidGlassService initialized (supported=${IosLiquidGlassService.isSupported})');
       }
     }
 

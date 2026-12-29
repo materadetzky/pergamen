@@ -9,6 +9,7 @@ import 'package:folio/models/custom_timetable.dart';
 import 'package:folio/models/home_layout.dart';
 import 'package:folio/models/icon_pack.dart';
 import 'package:folio/models/school_break.dart';
+import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/theme/colors/accent.dart';
 import 'package:folio/theme/colors/dark_mobile.dart';
 import 'package:flutter/material.dart';
@@ -133,7 +134,7 @@ class SettingsProvider extends ChangeNotifier {
   int _adaptiveSeedColor;
   // navbar order (JSON-encoded list of page names)
   String _navbarOrder;
-  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing')
+  // navbar style ('floating' | 'docked' | 'top_left' | 'fab_menu' | 'connected' | 'morphing' | 'liquid_glass')
   String _navbarStyle;
   // surprise grade opening animation style
   String _surpriseGradeStyle;
@@ -770,10 +771,16 @@ class SettingsProvider extends ChangeNotifier {
     'fab_menu',
     'connected',
     'morphing',
+    'liquid_glass',
   };
 
-  String get navbarStyle =>
-      validNavbarStyles.contains(_navbarStyle) ? _navbarStyle : 'floating';
+  String get navbarStyle {
+    if (!validNavbarStyles.contains(_navbarStyle)) return 'floating';
+    if (_navbarStyle == 'liquid_glass' && !IosLiquidGlassService.isSupported) {
+      return 'floating';
+    }
+    return _navbarStyle;
+  }
 
   static const Set<String> validPrivilegedBackends = {
     'shizuku',
