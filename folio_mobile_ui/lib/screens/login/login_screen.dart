@@ -29,6 +29,7 @@ import 'package:folio/api/client.dart';
 import 'package:folio/api/login.dart';
 import 'package:folio/api/providers/user_provider.dart';
 import 'package:folio/models/user.dart';
+import 'package:folio/theme/colors/colors.dart';
 import 'package:folio_kreta_api/models/school.dart';
 import 'package:folio_mobile_ui/common/custom_snack_bar.dart';
 import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
