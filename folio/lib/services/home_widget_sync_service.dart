@@ -215,7 +215,7 @@ class HomeWidgetSyncService {
     final double overallAvg = _weightedAvg(midYearGrades);
     double classAvgSum = 0;
     int classAvgCount = 0;
-    for (final ga in gradeProvider.groupAvg) {
+    for (final ga in gradeProvider.groupAverages) {
       if (ga.average > 0) {
         classAvgSum += ga.average;
         classAvgCount++;
