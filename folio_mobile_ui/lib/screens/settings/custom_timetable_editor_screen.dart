@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:folio/models/custom_timetable.dart';
 import 'package:folio/models/settings.dart';
@@ -286,7 +287,8 @@ class _CustomTimetableEditorScreenState
                           ),
                         ),
                         Consumer<SettingsProvider>(
-                          builder: (context, liveSettings, _) => Switch(
+                          builder: (context, liveSettings, _) =>
+                              AdaptiveLiquidGlassSwitch(
                             value: liveSettings.customTimetableEnabled,
                             onChanged: (v) async {
                               HapticFeedback.lightImpact();

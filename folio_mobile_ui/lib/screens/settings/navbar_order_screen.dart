@@ -209,91 +209,111 @@ class _NavbarOrderSheetState extends State<_NavbarOrderSheet> {
             ),
           ),
 
-          // Navbar Style 6-way Material You 3x2 grid selector
-          Padding(
-            padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
-            child: Text(
-              _s("navbar_style").toUpperCase(),
-              style: TextStyle(
-                fontSize: 12.0,
-                fontWeight: FontWeight.w600,
-                color: AppColors.of(context).text.withValues(alpha: 0.45),
-              ),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.only(bottom: 14.0),
-            padding: const EdgeInsets.all(6.0),
-            decoration: BoxDecoration(
-              color: colorScheme.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(22.0),
-            ),
-            child: Column(
-              children: [
-                for (int start = 0; start < styleOptions.length; start += 3) ...[
-                  if (start > 0) const SizedBox(height: 4.0),
-                  Row(
-                    children: styleOptions
-                        .sublist(
-                          start,
-                          start + 3 > styleOptions.length
-                              ? styleOptions.length
-                              : start + 3,
-                        )
-                        .map((opt) {
-                      final selected = settings.navbarStyle == opt.key;
-                      return Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () => settings.update(navbarStyle: opt.key),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutCubic,
-                            margin: const EdgeInsets.symmetric(horizontal: 2.0),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6.0, vertical: 9.0),
-                            decoration: BoxDecoration(
-                              color: selected
-                                  ? colorScheme.secondaryContainer
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(16.0),
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  opt.icon,
-                                  size: 19.0,
-                                  color: selected
-                                      ? colorScheme.onSecondaryContainer
-                                      : colorScheme.onSurfaceVariant,
-                                ),
-                                const SizedBox(height: 4.0),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    opt.label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: selected
-                                          ? FontWeight.w700
-                                          : FontWeight.w500,
+          // Navbar Style 6-way Material You 3x2 grid selector (greyed out when iOS 26 Liquid Glass is active)
+          Opacity(
+            opacity: settings.iosLiquidGlass ? 0.38 : 1.0,
+            child: IgnorePointer(
+              ignoring: settings.iosLiquidGlass,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4.0, bottom: 6.0),
+                    child: Text(
+                      _s("navbar_style").toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 12.0,
+                        fontWeight: FontWeight.w600,
+                        color:
+                            AppColors.of(context).text.withValues(alpha: 0.45),
+                      ),
+                    ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 14.0),
+                    padding: const EdgeInsets.all(6.0),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(22.0),
+                    ),
+                    child: Column(
+                      children: [
+                        for (int start = 0;
+                            start < styleOptions.length;
+                            start += 3) ...[
+                          if (start > 0) const SizedBox(height: 4.0),
+                          Row(
+                            children: styleOptions
+                                .sublist(
+                                  start,
+                                  start + 3 > styleOptions.length
+                                      ? styleOptions.length
+                                      : start + 3,
+                                )
+                                .map((opt) {
+                              final selected = settings.navbarStyle == opt.key;
+                              return Expanded(
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      settings.update(navbarStyle: opt.key),
+                                  child: AnimatedContainer(
+                                    duration:
+                                        const Duration(milliseconds: 220),
+                                    curve: Curves.easeOutCubic,
+                                    margin: const EdgeInsets.symmetric(
+                                        horizontal: 2.0),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 6.0, vertical: 9.0),
+                                    decoration: BoxDecoration(
                                       color: selected
-                                          ? colorScheme.onSecondaryContainer
-                                          : colorScheme.onSurfaceVariant,
+                                          ? colorScheme.secondaryContainer
+                                          : Colors.transparent,
+                                      borderRadius:
+                                          BorderRadius.circular(16.0),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          opt.icon,
+                                          size: 19.0,
+                                          color: selected
+                                              ? colorScheme.onSecondaryContainer
+                                              : colorScheme.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(height: 4.0),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            opt.label,
+                                            maxLines: 1,
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: selected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                              color: selected
+                                                  ? colorScheme
+                                                      .onSecondaryContainer
+                                                  : colorScheme
+                                                      .onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                              ],
-                            ),
+                              );
+                            }).toList(),
                           ),
-                        ),
-                      );
-                    }).toList(),
+                        ],
+                      ],
+                    ),
                   ),
                 ],
-              ],
+              ),
             ),
           ),
 

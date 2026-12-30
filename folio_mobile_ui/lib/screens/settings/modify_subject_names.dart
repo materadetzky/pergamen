@@ -11,6 +11,7 @@ import 'package:folio_kreta_api/models/subject.dart';
 import 'package:folio_kreta_api/providers/absence_provider.dart';
 import 'package:folio_kreta_api/providers/grade_provider.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/common/panel/panel.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:flutter/cupertino.dart';
@@ -52,7 +53,7 @@ class MenuRenamedSubjects extends StatelessWidget {
           : Icon(Icons.draw_rounded,
               color: AppColors.of(context).text.withValues(alpha: .25)),
       trailingDivider: true,
-      trailing: Switch(
+      trailing: AdaptiveLiquidGlassSwitch(
         onChanged: (v) async {
           // if (!Provider.of<PlusProvider>(context, listen: false)
           //     .hasScope(PremiumScopes.renameSubjects)) {

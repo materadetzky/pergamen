@@ -346,89 +346,107 @@ class TimetablePageState extends State<TimetablePage>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                              GestureDetector(
-                                onTap: _controller.currentWeekId == 0
-                                    ? null
-                                    : () {
-                                        performHapticFeedback(settingsProvider.vibrate);
-                                        setState(() => _controller.previous(context));
-                                      },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12.0, vertical: 11.0),
-                                  child: Icon(
-                                    Icons.keyboard_arrow_left_rounded,
-                                    size: 20.0,
-                                    color: _controller.currentWeekId == 0
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer
-                                            .withValues(alpha: 0.3)
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: () {
-                                  performHapticFeedback(settingsProvider.vibrate);
-                                  setState(() {
-                                    _controller.current();
-                                    if (mounted) {
-                                      _controller.jump(
-                                        _controller.currentWeek,
-                                        context: context,
-                                        loader: _controller.currentWeekId !=
-                                            _controller.previousWeekId,
-                                      );
-                                    }
-                                    _tabController
-                                        .animateTo(_getDayIndex(DateTime.now()));
-                                  });
-                                },
-                                child: AnimatedSwitcher(
-                                  duration: const Duration(milliseconds: 250),
-                                  transitionBuilder: (Widget child, Animation<double> animation) {
-                                    return FadeTransition(opacity: animation, child: child);
-                                  },
-                                  child: Text(
-                                    "${_controller.currentWeekId + 1}. ${"week".i18n}",
-                                    key: ValueKey<int>(_controller.currentWeekId),
-                                    style: TextStyle(
-                                      fontSize: 15.0,
-                                      fontWeight: FontWeight.w600,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onPrimaryContainer,
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _controller.currentWeekId == 0
+                                        ? null
+                                        : () {
+                                            performHapticFeedback(
+                                                settingsProvider.vibrate);
+                                            setState(
+                                                () => _controller.previous(context));
+                                          },
+                                    child: Container(
+                                      width: 44.0,
+                                      height: 42.0,
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.keyboard_arrow_left_rounded,
+                                        size: 22.0,
+                                        color: _controller.currentWeekId == 0
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer
+                                                .withValues(alpha: 0.3)
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              GestureDetector(
-                                onTap: _controller.currentWeekId == 51
-                                    ? null
-                                    : () {
-                                        performHapticFeedback(settingsProvider.vibrate);
-                                        setState(() => _controller.next(context));
-                                      },
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 12.0, vertical: 11.0),
-                                  child: Icon(
-                                    Icons.keyboard_arrow_right_rounded,
-                                    size: 20.0,
-                                    color: _controller.currentWeekId == 51
-                                        ? Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer
-                                            .withValues(alpha: 0.3)
-                                        : Theme.of(context)
-                                            .colorScheme
-                                            .onPrimaryContainer,
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      performHapticFeedback(
+                                          settingsProvider.vibrate);
+                                      setState(() {
+                                        _controller.current();
+                                        if (mounted) {
+                                          _controller.jump(
+                                            _controller.currentWeek,
+                                            context: context,
+                                            loader: _controller.currentWeekId !=
+                                                _controller.previousWeekId,
+                                          );
+                                        }
+                                        _tabController.animateTo(
+                                            _getDayIndex(DateTime.now()));
+                                      });
+                                    },
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 4.0, vertical: 10.0),
+                                      child: AnimatedSwitcher(
+                                        duration:
+                                            const Duration(milliseconds: 250),
+                                        transitionBuilder: (Widget child,
+                                            Animation<double> animation) {
+                                          return FadeTransition(
+                                              opacity: animation, child: child);
+                                        },
+                                        child: Text(
+                                          "${_controller.currentWeekId + 1}. ${"week".i18n}",
+                                          key: ValueKey<int>(
+                                              _controller.currentWeekId),
+                                          style: TextStyle(
+                                            fontSize: 15.0,
+                                            fontWeight: FontWeight.w600,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
+                                  GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: _controller.currentWeekId == 51
+                                        ? null
+                                        : () {
+                                            performHapticFeedback(
+                                                settingsProvider.vibrate);
+                                            setState(
+                                                () => _controller.next(context));
+                                          },
+                                    child: Container(
+                                      width: 44.0,
+                                      height: 42.0,
+                                      alignment: Alignment.center,
+                                      child: Icon(
+                                        Icons.keyboard_arrow_right_rounded,
+                                        size: 22.0,
+                                        color: _controller.currentWeekId == 51
+                                            ? Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer
+                                                .withValues(alpha: 0.3)
+                                            : Theme.of(context)
+                                                .colorScheme
+                                                .onPrimaryContainer,
+                                      ),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -471,81 +489,147 @@ class TimetablePageState extends State<TimetablePage>
                   if (_tabController.length > 0)
                     ListenableBuilder(
                       listenable: _tabController,
-                      builder: (context, _) => TabBar(
-                        controller: _tabController,
-                        dividerColor: Colors.transparent,
-                        labelPadding: EdgeInsets.zero,
-                        labelColor: Theme.of(context).colorScheme.secondary,
-                        unselectedLabelColor: Theme.of(context)
-                            .colorScheme
-                            .onPrimaryContainer
-                            .withValues(alpha: 0.65),
-                        labelStyle: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                        ),
-                        unselectedLabelStyle: const TextStyle(
-                          fontWeight: FontWeight.w500,
-                        ),
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        indicatorPadding: const EdgeInsets.symmetric(
-                            horizontal: 8.0, vertical: 6.0),
-                        indicator: BoxDecoration(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .secondary
-                              .withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(14.0),
-                        ),
-                        overlayColor:
-                            WidgetStateProperty.all(Colors.transparent),
-                        splashFactory: NoSplash.splashFactory,
-                        onTap: (_) =>
-                            performHapticFeedback(settingsProvider.vibrate),
-                        padding:
-                            const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
-                        tabs: List.generate(_tabController.length, (index) {
-                          final isToday = _sameDate(
-                              activeDays![index].first.date, now);
-                          final isSelected = _tabController.index == index;
-                          final dotColor = isSelected
-                              ? Theme.of(context)
-                                  .colorScheme
-                                  .secondary
-                                  .withValues(alpha: 0.6)
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer
-                                  .withValues(alpha: 0.45);
-                          final label = dayLabels[index];
-                          return Tab(
-                            height: 50.0,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (isToday) Dot(size: 4.0, color: dotColor),
-                                Text(
-                                  label.substring(0, 1),
-                                  style: const TextStyle(
-                                    fontSize: 20.0,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                SizedBox(height: isToday ? 0.0 : 2.0),
-                                Text(
-                                  activeDays[index].first.date.day
-                                      .toString(),
-                                  style: const TextStyle(
-                                    height: 1.0,
-                                    fontWeight: FontWeight.w500,
-                                    fontSize: 14.0,
-                                  ),
-                                ),
-                              ],
+                      builder: (context, _) {
+                        if (settingsProvider.iosLiquidGlass) {
+                          return Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                16.0, 8.0, 16.0, 14.0),
+                            child: IosLiquidGlassSegmentedControl(
+                              labels: List.generate(
+                                _tabController.length,
+                                (i) => dayLabels[i].substring(0, 1),
+                              ),
+                              selectedIndex: _tabController.index,
+                              height: 54.0,
+                              onChanged: (idx) {
+                                performHapticFeedback(settingsProvider.vibrate);
+                                _tabController.animateTo(idx);
+                              },
+                              customItems: List.generate(
+                                  _tabController.length, (index) {
+                                final isToday = _sameDate(
+                                    activeDays![index].first.date, now);
+                                final isSelected =
+                                    _tabController.index == index;
+                                final cs = Theme.of(context).colorScheme;
+                                final fgColor = isSelected
+                                    ? cs.primary
+                                    : cs.onPrimaryContainer
+                                        .withValues(alpha: 0.72);
+                                final dotColor = isSelected
+                                    ? cs.primary.withValues(alpha: 0.85)
+                                    : cs.onPrimaryContainer
+                                        .withValues(alpha: 0.45);
+                                final label = dayLabels[index];
+                                return Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    if (isToday) Dot(size: 4.0, color: dotColor),
+                                    Text(
+                                      label.substring(0, 1),
+                                      style: TextStyle(
+                                        fontSize: 18.0,
+                                        fontWeight: FontWeight.w700,
+                                        height: 1.1,
+                                        color: fgColor,
+                                      ),
+                                    ),
+                                    SizedBox(height: isToday ? 0.0 : 2.0),
+                                    Text(
+                                      activeDays[index].first.date.day
+                                          .toString(),
+                                      style: TextStyle(
+                                        height: 1.0,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        fontSize: 12.5,
+                                        color: fgColor,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }),
                             ),
                           );
-                        }),
-                      ),
+                        }
+
+                        return TabBar(
+                          controller: _tabController,
+                          dividerColor: Colors.transparent,
+                          labelPadding: EdgeInsets.zero,
+                          labelColor: Theme.of(context).colorScheme.secondary,
+                          unselectedLabelColor: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer
+                              .withValues(alpha: 0.65),
+                          labelStyle: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          unselectedLabelStyle: const TextStyle(
+                            fontWeight: FontWeight.w500,
+                          ),
+                          indicatorSize: TabBarIndicatorSize.tab,
+                          indicatorPadding: const EdgeInsets.symmetric(
+                              horizontal: 8.0, vertical: 6.0),
+                          indicator: BoxDecoration(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .secondary
+                                .withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(14.0),
+                          ),
+                          overlayColor:
+                              WidgetStateProperty.all(Colors.transparent),
+                          splashFactory: NoSplash.splashFactory,
+                          onTap: (_) =>
+                              performHapticFeedback(settingsProvider.vibrate),
+                          padding:
+                              const EdgeInsets.fromLTRB(12.0, 8.0, 12.0, 14.0),
+                          tabs: List.generate(_tabController.length, (index) {
+                            final isToday = _sameDate(
+                                activeDays![index].first.date, now);
+                            final isSelected = _tabController.index == index;
+                            final dotColor = isSelected
+                                ? Theme.of(context)
+                                    .colorScheme
+                                    .secondary
+                                    .withValues(alpha: 0.6)
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer
+                                    .withValues(alpha: 0.45);
+                            final label = dayLabels[index];
+                            return Tab(
+                              height: 50.0,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (isToday) Dot(size: 4.0, color: dotColor),
+                                  Text(
+                                    label.substring(0, 1),
+                                    style: const TextStyle(
+                                      fontSize: 20.0,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  SizedBox(height: isToday ? 0.0 : 2.0),
+                                  Text(
+                                    activeDays[index].first.date.day
+                                        .toString(),
+                                    style: const TextStyle(
+                                      height: 1.0,
+                                      fontWeight: FontWeight.w500,
+                                      fontSize: 14.0,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        );
+                      },
                     ),
                 ],
               ),

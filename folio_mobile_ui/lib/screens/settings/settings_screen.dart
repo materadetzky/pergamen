@@ -788,22 +788,14 @@ class SettingsScreenState extends State<SettingsScreen>
               ),
             ),
           ]),
-          SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 4.5,
-              activeTrackColor: colorScheme.secondary,
-              inactiveTrackColor: colorScheme.secondaryContainer,
-              thumbColor: colorScheme.secondary,
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14.0),
-            ),
-            child: Slider(
-              value: value,
-              min: min,
-              max: max,
-              divisions: divisions,
-              onChanged: onChanged,
-              onChangeEnd: onChangeEnd,
-            ),
+          AdaptiveLiquidGlassSlider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            activeColor: colorScheme.secondary,
+            onChanged: onChanged,
+            onChangeEnd: onChangeEnd,
           ),
         ],
       ),
@@ -1048,46 +1040,76 @@ class SettingsScreenState extends State<SettingsScreen>
                               padding: const EdgeInsets.only(right: 4.0),
                               child: GestureDetector(
                                 onTap: () => _scrollToSection(catKey),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 200),
-                                  curve: Curves.easeOutCubic,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 14.0, vertical: 8.0),
-                                  decoration: BoxDecoration(
-                                    color: isActive
-                                        ? colorScheme.secondary
-                                            .withValues(alpha: 0.16)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(20.0),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        c['icon'] as IconData,
-                                        size: 15.5,
-                                        color: isActive
-                                            ? colorScheme.secondary
-                                            : colorScheme.onPrimaryContainer
-                                                .withValues(alpha: 0.65),
-                                      ),
-                                      const SizedBox(width: 6.0),
-                                      Text(
-                                        c['label'] as String,
-                                        style: TextStyle(
-                                          fontSize: 13.5,
-                                          fontWeight: isActive
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
+                                child: settings.iosLiquidGlass && isActive
+                                    ? IosLiquidGlassContainer(
+                                        cornerRadius: 20.0,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 14.0, vertical: 8.0),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              c['icon'] as IconData,
+                                              size: 15.5,
+                                              color: colorScheme.primary,
+                                            ),
+                                            const SizedBox(width: 6.0),
+                                            Text(
+                                              c['label'] as String,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: colorScheme.primary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      )
+                                    : AnimatedContainer(
+                                        duration:
+                                            const Duration(milliseconds: 200),
+                                        curve: Curves.easeOutCubic,
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 14.0, vertical: 8.0),
+                                        decoration: BoxDecoration(
                                           color: isActive
                                               ? colorScheme.secondary
-                                              : colorScheme.onPrimaryContainer
-                                                  .withValues(alpha: 0.65),
+                                                  .withValues(alpha: 0.16)
+                                              : Colors.transparent,
+                                          borderRadius:
+                                              BorderRadius.circular(20.0),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              c['icon'] as IconData,
+                                              size: 15.5,
+                                              color: isActive
+                                                  ? colorScheme.secondary
+                                                  : colorScheme
+                                                      .onPrimaryContainer
+                                                      .withValues(alpha: 0.65),
+                                            ),
+                                            const SizedBox(width: 6.0),
+                                            Text(
+                                              c['label'] as String,
+                                              style: TextStyle(
+                                                fontSize: 13.5,
+                                                fontWeight: isActive
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                                color: isActive
+                                                    ? colorScheme.secondary
+                                                    : colorScheme
+                                                        .onPrimaryContainer
+                                                        .withValues(
+                                                            alpha: 0.65),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
                               ),
                             );
                           }).toList(),
@@ -1207,7 +1229,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.28",
+                                  "Pergamen v1.2.29",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -2217,59 +2239,65 @@ class SettingsScreenState extends State<SettingsScreen>
           'menu',
         ],
         items: [
-          PanelButton(
-            leading: Icon(Icons.space_dashboard_rounded,
-                size: 22.0, color: iconColor),
-            title:
-                Text('navbar_style'.i18n, style: TextStyle(color: titleColor)),
-            trailing: DropdownButtonHideUnderline(
-              child: AdaptiveLiquidGlassDropdown<String>(
-                value: settings.navbarStyle,
-                isDense: true,
-                borderRadius: BorderRadius.circular(16.0),
-                dropdownColor: Theme.of(context).colorScheme.surface,
-                icon: Padding(
-                  padding: const EdgeInsets.only(left: 4.0),
-                  child: Icon(Icons.unfold_more_rounded,
-                      size: 18.0, color: chevronColor),
+          Opacity(
+            opacity: settings.iosLiquidGlass ? 0.38 : 1.0,
+            child: IgnorePointer(
+              ignoring: settings.iosLiquidGlass,
+              child: PanelButton(
+                leading: Icon(Icons.space_dashboard_rounded,
+                    size: 22.0, color: iconColor),
+                title: Text('navbar_style'.i18n,
+                    style: TextStyle(color: titleColor)),
+                trailing: DropdownButtonHideUnderline(
+                  child: AdaptiveLiquidGlassDropdown<String>(
+                    value: settings.navbarStyle,
+                    isDense: true,
+                    borderRadius: BorderRadius.circular(16.0),
+                    dropdownColor: Theme.of(context).colorScheme.surface,
+                    icon: Padding(
+                      padding: const EdgeInsets.only(left: 4.0),
+                      child: Icon(Icons.unfold_more_rounded,
+                          size: 18.0, color: chevronColor),
+                    ),
+                    style: TextStyle(
+                      fontSize: 14.0,
+                      fontWeight: FontWeight.w600,
+                      color: valueColor,
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'floating',
+                        child: Text('navbar_style_floating'.i18n),
+                      ),
+                      DropdownMenuItem(
+                        value: 'docked',
+                        child: Text('navbar_style_docked'.i18n),
+                      ),
+                      DropdownMenuItem(
+                        value: 'top_left',
+                        child: Text('navbar_style_top_left'.i18n),
+                      ),
+                      DropdownMenuItem(
+                        value: 'fab_menu',
+                        child: Text('navbar_style_fab_menu'.i18n),
+                      ),
+                      DropdownMenuItem(
+                        value: 'connected',
+                        child: Text('navbar_style_connected'.i18n),
+                      ),
+                      DropdownMenuItem(
+                        value: 'morphing',
+                        child: Text('navbar_style_morphing'.i18n),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v == null) return;
+                      _haptic();
+                      settings.update(navbarStyle: v);
+                      setState(() {});
+                    },
+                  ),
                 ),
-                style: TextStyle(
-                  fontSize: 14.0,
-                  fontWeight: FontWeight.w600,
-                  color: valueColor,
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: 'floating',
-                    child: Text('navbar_style_floating'.i18n),
-                  ),
-                  DropdownMenuItem(
-                    value: 'docked',
-                    child: Text('navbar_style_docked'.i18n),
-                  ),
-                  DropdownMenuItem(
-                    value: 'top_left',
-                    child: Text('navbar_style_top_left'.i18n),
-                  ),
-                  DropdownMenuItem(
-                    value: 'fab_menu',
-                    child: Text('navbar_style_fab_menu'.i18n),
-                  ),
-                  DropdownMenuItem(
-                    value: 'connected',
-                    child: Text('navbar_style_connected'.i18n),
-                  ),
-                  DropdownMenuItem(
-                    value: 'morphing',
-                    child: Text('navbar_style_morphing'.i18n),
-                  ),
-                ],
-                onChanged: (v) {
-                  if (v == null) return;
-                  _haptic();
-                  settings.update(navbarStyle: v);
-                  setState(() {});
-                },
               ),
             ),
           ),

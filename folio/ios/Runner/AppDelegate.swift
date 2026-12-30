@@ -472,7 +472,7 @@ struct PergamenLiquidGlassMoreMenuView: View {
                         Label(
                             store.userName.isEmpty
                                 ? store.profileTitle
-                                : "\(store.userName) — \(store.profileTitle)",
+                                : store.userName,
                             systemImage: "person.crop.circle.fill"
                         )
                     }
@@ -506,21 +506,10 @@ struct PergamenLiquidGlassMoreMenuView: View {
                 }
             } label: {
                 ZStack(alignment: .topTrailing) {
-                    Group {
-                        if let avatar = store.avatarImage {
-                            Image(uiImage: avatar)
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: 34, height: 34)
-                                .clipShape(Circle())
-                        } else {
-                            Image(systemName: "person.crop.circle.fill")
-                                .symbolRenderingMode(.hierarchical)
-                                .font(.system(size: 24, weight: .semibold))
-                                .foregroundStyle(store.tintColor)
-                        }
-                    }
-                    .frame(width: 52, height: 52)
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(store.isDark ? Color.white : Color.black)
+                        .frame(width: 52, height: 52)
 
                     if store.hasUpdate {
                         Circle()

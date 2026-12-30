@@ -19,6 +19,7 @@ import 'package:folio_mobile_ui/common/bottom_sheet_menu/bottom_sheet_menu.dart'
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/bottom_sheet_menu_item.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
 import 'package:folio_mobile_ui/common/filter_bar.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/common/material_action_button.dart';
 import 'package:folio/ui/widgets/grade/grade_tile.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
@@ -572,14 +573,13 @@ class _RoundingSettingState extends State<RoundingSetting> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Slider(
+            child: AdaptiveLiquidGlassSlider(
               value: rounding,
               min: 0.1,
               max: 0.9,
               divisions: 8,
               label: rounding.toStringAsFixed(1),
               activeColor: Theme.of(context).colorScheme.secondary,
-              thumbColor: Theme.of(context).colorScheme.secondary,
               onChanged: (v) => setState(() => rounding = v),
             ),
           ),

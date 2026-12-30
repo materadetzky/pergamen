@@ -8,6 +8,7 @@ import 'package:folio_mobile_ui/common/custom_snack_bar.dart';
 import 'package:folio/ui/widgets/grade/grade_tile.dart';
 import 'package:folio_mobile_ui/pages/grades/calculator/grade_calculator_provider.dart';
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 import 'grade_calculator.i18n.dart';
 
@@ -118,7 +119,7 @@ class GradeCalculatorState extends State<GradeCalculator> {
               ),
               const SizedBox(width: 6),
               Expanded(
-                child: Slider(
+                child: AdaptiveLiquidGlassSlider(
                   value: newWeight.toDouble(),
                   min: 0,
                   max: 400,

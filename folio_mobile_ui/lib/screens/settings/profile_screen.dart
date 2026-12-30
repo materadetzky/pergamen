@@ -31,6 +31,7 @@ import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/bottom_sheet_menu.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/bottom_sheet_menu_item.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:folio_mobile_ui/common/panel/panel_button.dart';
 import 'package:folio_mobile_ui/common/profile_image/profile_image.dart';
 import 'package:folio_mobile_ui/common/splitted_panel/splitted_panel.dart';
@@ -381,22 +382,32 @@ class ProfileScreenState extends State<ProfileScreen>
                         const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 0.0),
                     child: Row(
                       children: [
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: colorScheme.onPrimaryContainer
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18.0,
-                              color: colorScheme.onPrimaryContainer,
+                        if (settings.iosLiquidGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'chevron.left',
+                            isCircle: true,
+                            height: 38.0,
+                            iconSize: 15.0,
+                            foregroundColor: colorScheme.onPrimaryContainer,
+                            onTap: () => Navigator.of(context).maybePop(),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: Container(
+                              padding: const EdgeInsets.all(8.0),
+                              decoration: BoxDecoration(
+                                color: colorScheme.onPrimaryContainer
+                                    .withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18.0,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(width: 12.0),
                         Expanded(
                           child: Text(
@@ -413,35 +424,53 @@ class ProfileScreenState extends State<ProfileScreen>
                   ),
                   AnimatedBuilder(
                     animation: _tabController,
-                    builder: (context, _) => TabBar(
-                      controller: _tabController,
-                      dividerColor: Colors.transparent,
-                      labelColor: colorScheme.secondary,
-                      unselectedLabelColor: colorScheme.onPrimaryContainer
-                          .withValues(alpha: 0.65),
-                      labelStyle: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 13.5),
-                      unselectedLabelStyle: const TextStyle(
-                          fontWeight: FontWeight.w500, fontSize: 13.5),
-                      indicatorSize: TabBarIndicatorSize.tab,
-                      indicatorPadding: const EdgeInsets.symmetric(
-                          horizontal: 8.0, vertical: 6.0),
-                      indicator: BoxDecoration(
-                        color:
-                            colorScheme.secondary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(14.0),
-                      ),
-                      overlayColor:
-                          WidgetStateProperty.all(Colors.transparent),
-                      splashFactory: NoSplash.splashFactory,
-                      padding: const EdgeInsets.fromLTRB(
-                          12.0, 8.0, 12.0, 14.0),
-                      tabs: [
-                        Tab(text: "profile".i18n),
-                        Tab(text: "your_data".i18n),
-                        Tab(text: "accounts".i18n),
-                      ],
-                    ),
+                    builder: (context, _) => settings.iosLiquidGlass
+                        ? Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                16.0, 10.0, 16.0, 14.0),
+                            child: IosLiquidGlassSegmentedControl(
+                              labels: [
+                                "profile".i18n,
+                                "your_data".i18n,
+                                "accounts".i18n,
+                              ],
+                              selectedIndex: _tabController.index,
+                              height: 36.0,
+                              onChanged: (idx) {
+                                HapticFeedback.selectionClick();
+                                _tabController.animateTo(idx);
+                              },
+                            ),
+                          )
+                        : TabBar(
+                            controller: _tabController,
+                            dividerColor: Colors.transparent,
+                            labelColor: colorScheme.secondary,
+                            unselectedLabelColor: colorScheme.onPrimaryContainer
+                                .withValues(alpha: 0.65),
+                            labelStyle: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 13.5),
+                            unselectedLabelStyle: const TextStyle(
+                                fontWeight: FontWeight.w500, fontSize: 13.5),
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            indicatorPadding: const EdgeInsets.symmetric(
+                                horizontal: 8.0, vertical: 6.0),
+                            indicator: BoxDecoration(
+                              color:
+                                  colorScheme.secondary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(14.0),
+                            ),
+                            overlayColor:
+                                WidgetStateProperty.all(Colors.transparent),
+                            splashFactory: NoSplash.splashFactory,
+                            padding: const EdgeInsets.fromLTRB(
+                                12.0, 8.0, 12.0, 14.0),
+                            tabs: [
+                              Tab(text: "profile".i18n),
+                              Tab(text: "your_data".i18n),
+                              Tab(text: "accounts".i18n),
+                            ],
+                          ),
                   ),
                 ],
               ),
@@ -482,78 +511,146 @@ class ProfileScreenState extends State<ProfileScreen>
           // Hero card
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(28.0),
-              ),
-              child: Column(
-                children: [
-                  ProfileImage(
-                    heroTag: "profile",
-                    radius: 52.0,
-                    name: firstName,
-                    role: user.role,
-                    profilePictureString: user.picture,
-                    gradeStreak: (user.gradeStreak ?? 0) > 1,
-                    backgroundColor: colorScheme.primary,
-                  ),
-                  const SizedBox(height: 14.0),
-                  Text(
-                    displayName,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 24.0,
-                      fontWeight: FontWeight.w800,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  if (username.isNotEmpty) ...[
-                    const SizedBox(height: 4.0),
-                    Text(
-                      username,
-                      style: TextStyle(
-                        fontSize: 14.0,
-                        fontWeight: FontWeight.w500,
-                        color: colorScheme.onPrimaryContainer
-                            .withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
-                  if ((user.gradeStreak ?? 0) > 1) ...[
-                    const SizedBox(height: 16.0),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14.0, vertical: 8.0),
-                      decoration: BoxDecoration(
-                        color: colorScheme.primary.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(20.0),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Image.asset(
-                            'assets/images/fire_emoji.png',
-                            width: 20.0,
+            child: settings.iosLiquidGlass
+                ? IosLiquidGlassContainer(
+                    cornerRadius: 28.0,
+                    tintColor: colorScheme.primary,
+                    padding: const EdgeInsets.all(24.0),
+                    child: Column(
+                      children: [
+                        ProfileImage(
+                          heroTag: "profile",
+                          radius: 52.0,
+                          name: firstName,
+                          role: user.role,
+                          profilePictureString: user.picture,
+                          gradeStreak: (user.gradeStreak ?? 0) > 1,
+                          backgroundColor: colorScheme.primary,
+                        ),
+                        const SizedBox(height: 14.0),
+                        Text(
+                          displayName,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24.0,
+                            fontWeight: FontWeight.w800,
+                            color: colorScheme.onSurface,
                           ),
-                          const SizedBox(width: 8.0),
+                        ),
+                        if (username.isNotEmpty) ...[
+                          const SizedBox(height: 4.0),
                           Text(
-                            "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
+                            username,
                             style: TextStyle(
-                              fontSize: 13.0,
-                              fontWeight: FontWeight.w600,
-                              color: colorScheme.onPrimaryContainer,
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w500,
+                              color:
+                                  colorScheme.onSurface.withValues(alpha: 0.65),
                             ),
                           ),
                         ],
-                      ),
+                        if ((user.gradeStreak ?? 0) > 1) ...[
+                          const SizedBox(height: 16.0),
+                          IosLiquidGlassContainer(
+                            cornerRadius: 20.0,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14.0, vertical: 8.0),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/images/fire_emoji.png',
+                                  width: 20.0,
+                                ),
+                                const SizedBox(width: 8.0),
+                                Text(
+                                  "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
+                                  style: TextStyle(
+                                    fontSize: 13.0,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ],
-              ),
-            ),
+                  )
+                : Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24.0),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(28.0),
+                    ),
+                    child: Column(
+                      children: [
+                        ProfileImage(
+                          heroTag: "profile",
+                          radius: 52.0,
+                          name: firstName,
+                          role: user.role,
+                          profilePictureString: user.picture,
+                          gradeStreak: (user.gradeStreak ?? 0) > 1,
+                          backgroundColor: colorScheme.primary,
+                        ),
+                        const SizedBox(height: 14.0),
+                        Text(
+                          displayName,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 24.0,
+                            fontWeight: FontWeight.w800,
+                            color: colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        if (username.isNotEmpty) ...[
+                          const SizedBox(height: 4.0),
+                          Text(
+                            username,
+                            style: TextStyle(
+                              fontSize: 14.0,
+                              fontWeight: FontWeight.w500,
+                              color: colorScheme.onPrimaryContainer
+                                  .withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ],
+                        if ((user.gradeStreak ?? 0) > 1) ...[
+                          const SizedBox(height: 16.0),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14.0, vertical: 8.0),
+                            decoration: BoxDecoration(
+                              color:
+                                  colorScheme.primary.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(20.0),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Image.asset(
+                                  'assets/images/fire_emoji.png',
+                                  width: 20.0,
+                                ),
+                                const SizedBox(width: 8.0),
+                                Text(
+                                  "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
+                                  style: TextStyle(
+                                    fontSize: 13.0,
+                                    fontWeight: FontWeight.w600,
+                                    color: colorScheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
           ),
 
           const SizedBox(height: 8.0),
@@ -1208,17 +1305,27 @@ class ProfileScreenState extends State<ProfileScreen>
             ),
           ),
           if (onAction != null)
-            GestureDetector(
-              onTap: onAction,
-              child: Text(
-                actionLabel,
-                style: TextStyle(
-                  fontSize: 13.0,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-              ),
-            ),
+            settings.iosLiquidGlass
+                ? IosLiquidGlassButton(
+                    label: actionLabel,
+                    sfSymbol: 'pencil',
+                    height: 30.0,
+                    fontSize: 12.5,
+                    iconSize: 12.5,
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    onTap: onAction,
+                  )
+                : GestureDetector(
+                    onTap: onAction,
+                    child: Text(
+                      actionLabel,
+                      style: TextStyle(
+                        fontSize: 13.0,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ),
         ],
       ),
     );
@@ -1366,25 +1473,45 @@ class _NicknameBottomSheetState extends State<_NicknameBottomSheet> {
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              TextButton(
-                child: Text("cancel".i18n,
-                    style:
-                        const TextStyle(fontWeight: FontWeight.w500)),
-                onPressed: () => Navigator.of(context).maybePop(),
-              ),
-              const SizedBox(width: 8.0),
-              FilledButton(
-                child: Text("done".i18n),
-                onPressed: () {
-                  widget.u.nickname = _ctrl.text.trim();
-                  Provider.of<DatabaseProvider>(context, listen: false)
-                      .store
-                      .storeUser(widget.u);
-                  Provider.of<UserProvider>(context, listen: false)
-                      .refresh();
-                  Navigator.of(context).pop(true);
-                },
-              ),
+              if (isIosLiquidGlassEnabled(context)) ...[
+                IosLiquidGlassButton(
+                  label: "cancel".i18n,
+                  height: 38.0,
+                  onTap: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(width: 8.0),
+                IosLiquidGlassButton(
+                  label: "done".i18n,
+                  isProminent: true,
+                  height: 38.0,
+                  onTap: () {
+                    widget.u.nickname = _ctrl.text.trim();
+                    Provider.of<DatabaseProvider>(context, listen: false)
+                        .store
+                        .storeUser(widget.u);
+                    Provider.of<UserProvider>(context, listen: false).refresh();
+                    Navigator.of(context).pop(true);
+                  },
+                ),
+              ] else ...[
+                TextButton(
+                  child: Text("cancel".i18n,
+                      style: const TextStyle(fontWeight: FontWeight.w500)),
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(width: 8.0),
+                FilledButton(
+                  child: Text("done".i18n),
+                  onPressed: () {
+                    widget.u.nickname = _ctrl.text.trim();
+                    Provider.of<DatabaseProvider>(context, listen: false)
+                        .store
+                        .storeUser(widget.u);
+                    Provider.of<UserProvider>(context, listen: false).refresh();
+                    Navigator.of(context).pop(true);
+                  },
+                ),
+              ],
             ],
           ),
         ],

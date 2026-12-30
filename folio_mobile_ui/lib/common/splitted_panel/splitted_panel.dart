@@ -1,6 +1,7 @@
 import 'package:folio/models/settings.dart';
 import 'package:folio/theme/colors/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 class SplittedPanel extends StatelessWidget {
@@ -29,6 +30,9 @@ class SplittedPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool useGlass =
+        !isTransparent && isIosLiquidGlassEnabled(context);
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     double sp = spacing;
 
     if (isSeparated && spacing == 6.0) {
@@ -50,19 +54,32 @@ class SplittedPanel extends StatelessWidget {
           decoration: BoxDecoration(
             color: isTransparent
                 ? Colors.transparent
-                : Theme.of(context).colorScheme.surface,
+                : (useGlass
+                    ? Color.alphaBlend(
+                        Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
+                        Theme.of(context)
+                            .colorScheme
+                            .surface
+                            .withValues(alpha: isDark ? 0.72 : 0.80),
+                      )
+                    : Theme.of(context).colorScheme.surface),
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(topR),
               bottom: Radius.circular(bottomR),
             ),
-            border: hasBorder
+            border: useGlass
                 ? Border.all(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .secondary
-                        .withValues(alpha: .25),
-                    width: 1.0)
-                : null,
+                    color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.82),
+                    width: 1.0,
+                  )
+                : (hasBorder
+                    ? Border.all(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .secondary
+                            .withValues(alpha: .25),
+                        width: 1.0)
+                    : null),
           ),
           margin: EdgeInsets.only(top: i == 0 ? 0.0 : sp),
           padding: cardPadding ?? EdgeInsets.zero,
