@@ -10,6 +10,7 @@ import 'package:folio/services/local_notification_service.dart';
 import 'package:folio_kreta_api/models/week.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio_mobile_ui/common/bottom_sheet_menu/rounded_bottom_sheet.dart';
+import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:i18n_extension/i18n_extension.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -321,10 +322,45 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
       child: StatefulBuilder(
         builder: (ctx, setSheetState) {
           final cs = Theme.of(ctx).colorScheme;
+          final bool sheetGlass = isIosLiquidGlassEnabled(ctx);
           final lang = I18n.of(context).locale.languageCode;
           final dateLabel = isSingleDay
               ? DateFormat('yyyy. MMM d.', lang).format(startDate)
               : '${DateFormat('yyyy. MMM d.', lang).format(startDate)} – ${DateFormat('yyyy. MMM d.', lang).format(endDate)}';
+
+          Future<void> saveEntry() async {
+            final trimmed = nameCtrl.text.trim();
+            final finalName = trimmed.isEmpty
+                ? (isSingleDay ? _t('preset_day_off') : _t('preset_winter'))
+                : trimmed;
+            final entry = SchoolBreak(
+              id: existing?.id ??
+                  'brk_${DateTime.now().microsecondsSinceEpoch}',
+              name: finalName,
+              startDate: startDate,
+              endDate: isSingleDay ? startDate : endDate,
+              reminderDaysBefore: reminderDays,
+              celebrate: celebrate,
+              emoji: emoji,
+            );
+            final list = List<SchoolBreak>.from(settings.schoolBreaks.items);
+            final idx = list.indexWhere((e) => e.id == entry.id);
+            if (idx >= 0) {
+              list[idx] = entry;
+            } else {
+              list.add(entry);
+            }
+            await _saveList(settings, list);
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          }
+
+          Future<void> deleteEntry() async {
+            if (existing == null) return;
+            final list = List<SchoolBreak>.from(settings.schoolBreaks.items)
+              ..removeWhere((e) => e.id == existing.id);
+            await _saveList(settings, list);
+            if (ctx.mounted) Navigator.of(ctx).pop();
+          }
 
           return Padding(
             padding: EdgeInsets.only(
@@ -358,6 +394,19 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                       itemBuilder: (_, idx) {
                         final e = _emojis[idx];
                         final selected = e == emoji;
+                        if (sheetGlass) {
+                          return IosLiquidGlassButton(
+                            label: e,
+                            width: 42.0,
+                            height: 42.0,
+                            isCircle: false,
+                            isCapsule: false,
+                            cornerRadius: 13.0,
+                            isProminent: selected,
+                            fontSize: 19.0,
+                            onTap: () => setSheetState(() => emoji = e),
+                          );
+                        }
                         return GestureDetector(
                           onTap: () {
                             HapticFeedback.selectionClick();
@@ -403,22 +452,29 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                   const SizedBox(height: 10.0),
 
                   // Single-day toggle
-                  SwitchListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 6.0),
-                    title: Text(
-                      _t('is_single_day'),
-                      style: const TextStyle(
-                          fontSize: 14.5, fontWeight: FontWeight.w600),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6.0, vertical: 6.0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _t('is_single_day'),
+                            style: const TextStyle(
+                                fontSize: 14.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        AdaptiveLiquidGlassSwitch(
+                          value: isSingleDay,
+                          onChanged: (v) {
+                            setSheetState(() {
+                              isSingleDay = v;
+                              if (v) endDate = startDate;
+                            });
+                          },
+                        ),
+                      ],
                     ),
-                    value: isSingleDay,
-                    activeColor: cs.secondary,
-                    onChanged: (v) {
-                      setSheetState(() {
-                        isSingleDay = v;
-                        if (v) endDate = startDate;
-                      });
-                    },
                   ),
 
                   // Date / Date Range Picker button
@@ -528,7 +584,7 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                           ),
                         ),
                         DropdownButtonHideUnderline(
-                          child: DropdownButton<int>(
+                          child: AdaptiveLiquidGlassDropdown<int>(
                             value: reminderOptions.containsKey(reminderDays)
                                 ? reminderDays
                                 : 3,
@@ -552,22 +608,39 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                   const SizedBox(height: 8.0),
 
                   // Celebrate switch
-                  SwitchListTile(
-                    contentPadding:
-                        const EdgeInsets.symmetric(horizontal: 6.0),
-                    title: Text(
-                      _t('field_celebrate'),
-                      style: const TextStyle(
-                          fontSize: 14.5, fontWeight: FontWeight.w600),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 6.0, vertical: 6.0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _t('field_celebrate'),
+                                style: const TextStyle(
+                                    fontSize: 14.5,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 2.0),
+                              Text(
+                                _t('field_celebrate_sub'),
+                                style: TextStyle(
+                                    fontSize: 12.0,
+                                    color: cs.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        AdaptiveLiquidGlassSwitch(
+                          value: celebrate,
+                          onChanged: (v) =>
+                              setSheetState(() => celebrate = v),
+                        ),
+                      ],
                     ),
-                    subtitle: Text(
-                      _t('field_celebrate_sub'),
-                      style: TextStyle(
-                          fontSize: 12.0, color: cs.onSurfaceVariant),
-                    ),
-                    value: celebrate,
-                    activeColor: cs.secondary,
-                    onChanged: (v) => setSheetState(() => celebrate = v),
                   ),
                   const SizedBox(height: 14.0),
 
@@ -575,59 +648,51 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                   Row(
                     children: [
                       if (existing != null) ...[
-                        TextButton.icon(
-                          onPressed: () async {
-                            final list = List<SchoolBreak>.from(
-                                settings.schoolBreaks.items)
-                              ..removeWhere((e) => e.id == existing.id);
-                            await _saveList(settings, list);
-                            if (ctx.mounted) Navigator.of(ctx).pop();
-                          },
-                          icon: Icon(Icons.delete_outline_rounded,
-                              color: cs.error, size: 19.0),
-                          label: Text(_t('delete'),
-                              style: TextStyle(color: cs.error)),
-                        ),
+                        if (sheetGlass)
+                          IosLiquidGlassButton(
+                            label: _t('delete'),
+                            sfSymbol: 'trash',
+                            height: 40.0,
+                            foregroundColor: cs.error,
+                            tintColor: cs.error,
+                            onTap: deleteEntry,
+                          )
+                        else
+                          TextButton.icon(
+                            onPressed: deleteEntry,
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: cs.error, size: 19.0),
+                            label: Text(_t('delete'),
+                                style: TextStyle(color: cs.error)),
+                          ),
                       ],
                       const Spacer(),
-                      TextButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        child: Text(_t('cancel')),
-                      ),
-                      const SizedBox(width: 8.0),
-                      FilledButton.icon(
-                        onPressed: () async {
-                          final trimmed = nameCtrl.text.trim();
-                          final finalName = trimmed.isEmpty
-                              ? (isSingleDay
-                                  ? _t('preset_day_off')
-                                  : _t('preset_winter'))
-                              : trimmed;
-                          final entry = SchoolBreak(
-                            id: existing?.id ??
-                                'brk_${DateTime.now().microsecondsSinceEpoch}',
-                            name: finalName,
-                            startDate: startDate,
-                            endDate: isSingleDay ? startDate : endDate,
-                            reminderDaysBefore: reminderDays,
-                            celebrate: celebrate,
-                            emoji: emoji,
-                          );
-                          final list = List<SchoolBreak>.from(
-                              settings.schoolBreaks.items);
-                          final idx =
-                              list.indexWhere((e) => e.id == entry.id);
-                          if (idx >= 0) {
-                            list[idx] = entry;
-                          } else {
-                            list.add(entry);
-                          }
-                          await _saveList(settings, list);
-                          if (ctx.mounted) Navigator.of(ctx).pop();
-                        },
-                        icon: const Icon(Icons.check_rounded, size: 18.0),
-                        label: Text(_t('save')),
-                      ),
+                      if (sheetGlass) ...[
+                        IosLiquidGlassButton(
+                          label: _t('cancel'),
+                          height: 40.0,
+                          onTap: () => Navigator.of(ctx).pop(),
+                        ),
+                        const SizedBox(width: 8.0),
+                        IosLiquidGlassButton(
+                          label: _t('save'),
+                          sfSymbol: 'checkmark',
+                          isProminent: true,
+                          height: 40.0,
+                          onTap: saveEntry,
+                        ),
+                      ] else ...[
+                        TextButton(
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          child: Text(_t('cancel')),
+                        ),
+                        const SizedBox(width: 8.0),
+                        FilledButton.icon(
+                          onPressed: saveEntry,
+                          icon: const Icon(Icons.check_rounded, size: 18.0),
+                          label: Text(_t('save')),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -661,16 +726,28 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
       upcomingPreviewWindowDays: 365,
     );
 
+    final bool useGlass = isIosLiquidGlassEnabled(context);
+
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          HapticFeedback.lightImpact();
-          _openEditorSheet(context, settings);
-        },
-        icon: const Icon(Icons.add_rounded),
-        label: Text(_t('add_break')),
-      ),
+      floatingActionButton: useGlass
+          ? IosLiquidGlassButton(
+              label: _t('add_break'),
+              sfSymbol: 'plus',
+              isProminent: true,
+              height: 48.0,
+              fontSize: 15.0,
+              iconSize: 16.5,
+              onTap: () => _openEditorSheet(context, settings),
+            )
+          : FloatingActionButton.extended(
+              onPressed: () {
+                HapticFeedback.lightImpact();
+                _openEditorSheet(context, settings);
+              },
+              icon: const Icon(Icons.add_rounded),
+              label: Text(_t('add_break')),
+            ),
       body: Stack(
         children: [
           Column(
@@ -693,22 +770,32 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                       children: [
                         Row(
                           children: [
-                            GestureDetector(
-                              onTap: () => Navigator.of(context).maybePop(),
-                              child: Container(
-                                padding: const EdgeInsets.all(8.0),
-                                decoration: BoxDecoration(
-                                  color: cs.onPrimaryContainer
-                                      .withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(12.0),
-                                ),
-                                child: Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  size: 18.0,
-                                  color: cs.onPrimaryContainer,
+                            if (useGlass)
+                              IosLiquidGlassButton(
+                                sfSymbol: 'chevron.left',
+                                isCircle: true,
+                                height: 38.0,
+                                iconSize: 15.5,
+                                foregroundColor: cs.onPrimaryContainer,
+                                onTap: () => Navigator.of(context).maybePop(),
+                              )
+                            else
+                              GestureDetector(
+                                onTap: () => Navigator.of(context).maybePop(),
+                                child: Container(
+                                  padding: const EdgeInsets.all(8.0),
+                                  decoration: BoxDecoration(
+                                    color: cs.onPrimaryContainer
+                                        .withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(12.0),
+                                  ),
+                                  child: Icon(
+                                    Icons.arrow_back_ios_new_rounded,
+                                    size: 18.0,
+                                    color: cs.onPrimaryContainer,
+                                  ),
                                 ),
                               ),
-                            ),
                             const SizedBox(width: 14.0),
                             Expanded(
                               child: Text(
@@ -721,17 +808,30 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                                 ),
                               ),
                             ),
-                            IconButton(
-                              tooltip: _t('test_celebration'),
-                              onPressed: () {
-                                HapticFeedback.mediumImpact();
-                                _confettiController.play();
-                              },
-                              icon: Icon(
-                                Icons.celebration_rounded,
-                                color: cs.onPrimaryContainer,
+                            if (useGlass)
+                              IosLiquidGlassButton(
+                                sfSymbol: 'sparkles',
+                                isCircle: true,
+                                height: 38.0,
+                                iconSize: 16.0,
+                                foregroundColor: cs.onPrimaryContainer,
+                                onTap: () {
+                                  HapticFeedback.mediumImpact();
+                                  _confettiController.play();
+                                },
+                              )
+                            else
+                              IconButton(
+                                tooltip: _t('test_celebration'),
+                                onPressed: () {
+                                  HapticFeedback.mediumImpact();
+                                  _confettiController.play();
+                                },
+                                icon: Icon(
+                                  Icons.celebration_rounded,
+                                  color: cs.onPrimaryContainer,
+                                ),
                               ),
-                            ),
                           ],
                         ),
                         const SizedBox(height: 8.0),
@@ -831,6 +931,27 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                       spacing: 8.0,
                       runSpacing: 8.0,
                       children: presets.map((p) {
+                        void openPreset() {
+                          _openEditorSheet(
+                            context,
+                            settings,
+                            presetName: p.name,
+                            presetEmoji: p.emoji,
+                            presetStart: p.start,
+                            presetEnd: p.end,
+                            presetSingleDay: p.single,
+                          );
+                        }
+
+                        if (useGlass) {
+                          return IosLiquidGlassButton(
+                            label: '${p.emoji} ${p.name}',
+                            height: 36.0,
+                            fontSize: 13.5,
+                            onTap: openPreset,
+                          );
+                        }
+
                         return ActionChip(
                           avatar: Text(p.emoji,
                               style: const TextStyle(fontSize: 15.0)),
@@ -846,15 +967,7 @@ class _SchoolBreaksScreenState extends State<SchoolBreaksScreen> {
                           ),
                           onPressed: () {
                             HapticFeedback.selectionClick();
-                            _openEditorSheet(
-                              context,
-                              settings,
-                              presetName: p.name,
-                              presetEmoji: p.emoji,
-                              presetStart: p.start,
-                              presetEnd: p.end,
-                              presetSingleDay: p.single,
-                            );
+                            openPreset();
                           },
                         );
                       }).toList(),

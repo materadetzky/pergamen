@@ -210,6 +210,7 @@ class _CustomTimetableEditorScreenState
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final bool useGlass = isIosLiquidGlassEnabled(context);
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -230,25 +231,35 @@ class _CustomTimetableEditorScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20.0, 12.0, 12.0, 4.0),
+                    padding: const EdgeInsets.fromLTRB(20.0, 12.0, 16.0, 4.0),
                     child: Row(
                       children: [
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
-                            padding: const EdgeInsets.all(8.0),
-                            decoration: BoxDecoration(
-                              color: cs.onPrimaryContainer
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(12.0),
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18.0,
-                              color: cs.onPrimaryContainer,
+                        if (useGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'chevron.left',
+                            isCircle: true,
+                            height: 38.0,
+                            iconSize: 15.5,
+                            foregroundColor: cs.onPrimaryContainer,
+                            onTap: () => Navigator.of(context).maybePop(),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: Container(
+                              padding: const EdgeInsets.all(8.0),
+                              decoration: BoxDecoration(
+                                color: cs.onPrimaryContainer
+                                    .withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18.0,
+                                color: cs.onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(width: 12.0),
                         Expanded(
                           child: Row(
@@ -297,79 +308,137 @@ class _CustomTimetableEditorScreenState
                             },
                           ),
                         ),
-                        PopupMenuButton<String>(
-                          icon: Icon(
-                            Icons.more_vert_rounded,
-                            color: cs.onPrimaryContainer,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16.0),
-                          ),
-                          onSelected: (val) {
-                            if (val == 'import') {
-                              _importFromKretaCurrentWeek();
-                            } else if (val == 'clear_day') {
-                              _clearDay(_dayTabController.index + 1);
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'import',
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.download_rounded,
-                                      size: 19.0),
-                                  const SizedBox(width: 10.0),
-                                  Expanded(
-                                    child: Text('menu_import'.i18n),
-                                  ),
-                                ],
+                        if (useGlass) ...[
+                          const SizedBox(width: 8.0),
+                          IosLiquidGlassMenuButton<String>(
+                            value: '',
+                            iconOnlySfSymbol: 'ellipsis',
+                            isCircle: true,
+                            height: 38.0,
+                            foregroundColor: cs.onPrimaryContainer,
+                            options: [
+                              (
+                                value: 'import',
+                                label: 'menu_import'.i18n,
+                                sfSymbol: 'square.and.arrow.down',
                               ),
-                            ),
-                            PopupMenuItem(
-                              value: 'clear_day',
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.delete_sweep_rounded,
-                                      size: 19.0),
-                                  const SizedBox(width: 10.0),
-                                  Expanded(
-                                    child: Text('menu_clear_day'.i18n),
-                                  ),
-                                ],
+                              (
+                                value: 'clear_day',
+                                label: 'menu_clear_day'.i18n,
+                                sfSymbol: 'trash',
                               ),
+                            ],
+                            onChanged: (val) {
+                              if (val == 'import') {
+                                _importFromKretaCurrentWeek();
+                              } else if (val == 'clear_day') {
+                                _clearDay(_dayTabController.index + 1);
+                              }
+                            },
+                          ),
+                        ] else
+                          PopupMenuButton<String>(
+                            icon: Icon(
+                              Icons.more_vert_rounded,
+                              color: cs.onPrimaryContainer,
                             ),
-                          ],
-                        ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16.0),
+                            ),
+                            onSelected: (val) {
+                              if (val == 'import') {
+                                _importFromKretaCurrentWeek();
+                              } else if (val == 'clear_day') {
+                                _clearDay(_dayTabController.index + 1);
+                              }
+                            },
+                            itemBuilder: (_) => [
+                              PopupMenuItem(
+                                value: 'import',
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.download_rounded,
+                                        size: 19.0),
+                                    const SizedBox(width: 10.0),
+                                    Expanded(
+                                      child: Text('menu_import'.i18n),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'clear_day',
+                                child: Row(
+                                  children: [
+                                    const Icon(Icons.delete_sweep_rounded,
+                                        size: 19.0),
+                                    const SizedBox(width: 10.0),
+                                    Expanded(
+                                      child: Text('menu_clear_day'.i18n),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                       ],
                     ),
                   ),
-                  TabBar(
-                    controller: _dayTabController,
-                    dividerColor: Colors.transparent,
-                    labelColor: cs.secondary,
-                    unselectedLabelColor:
-                        cs.onPrimaryContainer.withValues(alpha: 0.65),
-                    labelStyle: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.5,
+                  if (useGlass)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14.0, 6.0, 14.0, 14.0),
+                      child: AnimatedBuilder(
+                        animation:
+                            _dayTabController.animation ?? _dayTabController,
+                        builder: (context, _) {
+                          final int activeIdx = (_dayTabController
+                                      .animation?.value ??
+                                  _dayTabController.index.toDouble())
+                              .round()
+                              .clamp(0, 6);
+                          return IosLiquidGlassSegmentedControl(
+                            labels: _dayShortNames,
+                            selectedIndex: activeIdx,
+                            height: 36.0,
+                            foregroundColor: cs.onPrimaryContainer,
+                            onChanged: (idx) {
+                              if (_dayTabController.index != idx) {
+                                _dayTabController.animateTo(idx);
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    TabBar(
+                      controller: _dayTabController,
+                      dividerColor: Colors.transparent,
+                      labelColor: cs.secondary,
+                      unselectedLabelColor:
+                          cs.onPrimaryContainer.withValues(alpha: 0.65),
+                      labelStyle: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.5,
+                      ),
+                      unselectedLabelStyle: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.0,
+                      ),
+                      indicatorSize: TabBarIndicatorSize.tab,
+                      indicatorPadding: const EdgeInsets.symmetric(
+                          horizontal: 3.0, vertical: 6.0),
+                      indicator: BoxDecoration(
+                        color: cs.secondary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14.0),
+                      ),
+                      overlayColor:
+                          WidgetStateProperty.all(Colors.transparent),
+                      splashFactory: NoSplash.splashFactory,
+                      padding:
+                          const EdgeInsets.fromLTRB(10.0, 4.0, 10.0, 12.0),
+                      tabs: _dayShortNames.map((d) => Tab(text: d)).toList(),
                     ),
-                    unselectedLabelStyle: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.0,
-                    ),
-                    indicatorSize: TabBarIndicatorSize.tab,
-                    indicatorPadding: const EdgeInsets.symmetric(
-                        horizontal: 3.0, vertical: 6.0),
-                    indicator: BoxDecoration(
-                      color: cs.secondary.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(14.0),
-                    ),
-                    overlayColor: WidgetStateProperty.all(Colors.transparent),
-                    splashFactory: NoSplash.splashFactory,
-                    padding: const EdgeInsets.fromLTRB(10.0, 4.0, 10.0, 12.0),
-                    tabs: _dayShortNames.map((d) => Tab(text: d)).toList(),
-                  ),
                 ],
               ),
             ),
@@ -567,15 +636,27 @@ class _CustomTimetableEditorScreenState
                                               ],
                                             ),
                                           ),
-                                          IconButton(
-                                            icon: Icon(
-                                              Icons.delete_outline_rounded,
-                                              size: 20.0,
-                                              color: cs.error,
+                                          if (useGlass)
+                                            IosLiquidGlassButton(
+                                              sfSymbol: 'trash',
+                                              isCircle: true,
+                                              height: 36.0,
+                                              iconSize: 14.5,
+                                              foregroundColor: cs.error,
+                                              tintColor: cs.error,
+                                              onTap: () => _deleteEntry(
+                                                  weekday, item.id),
+                                            )
+                                          else
+                                            IconButton(
+                                              icon: Icon(
+                                                Icons.delete_outline_rounded,
+                                                size: 20.0,
+                                                color: cs.error,
+                                              ),
+                                              onPressed: () => _deleteEntry(
+                                                  weekday, item.id),
                                             ),
-                                            onPressed: () =>
-                                                _deleteEntry(weekday, item.id),
-                                          ),
                                         ],
                                       ),
                                     ),
@@ -591,56 +672,97 @@ class _CustomTimetableEditorScreenState
                       child: Padding(
                         padding:
                             const EdgeInsets.fromLTRB(16.0, 6.0, 16.0, 14.0),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: FilledButton.icon(
-                                onPressed: () => _openEntryEditor(
-                                  weekday: weekday,
-                                  isBreak: false,
-                                ),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 14.0),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18.0),
+                        child: useGlass
+                            ? LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final double avail =
+                                      (constraints.maxWidth - 10.0)
+                                          .clamp(120.0, 900.0);
+                                  final double leftW = avail * 0.58;
+                                  final double rightW = avail - leftW;
+                                  return Row(
+                                    children: [
+                                      IosLiquidGlassButton(
+                                        label: "add_lesson_btn".i18n,
+                                        sfSymbol: 'plus',
+                                        isProminent: true,
+                                        width: leftW,
+                                        height: 48.0,
+                                        fontSize: 14.5,
+                                        onTap: () => _openEntryEditor(
+                                          weekday: weekday,
+                                          isBreak: false,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10.0),
+                                      IosLiquidGlassButton(
+                                        label: "add_break_btn".i18n,
+                                        sfSymbol: 'cup.and.saucer.fill',
+                                        width: rightW,
+                                        height: 48.0,
+                                        fontSize: 14.5,
+                                        onTap: () => _openEntryEditor(
+                                          weekday: weekday,
+                                          isBreak: true,
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              )
+                            : Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: FilledButton.icon(
+                                      onPressed: () => _openEntryEditor(
+                                        weekday: weekday,
+                                        isBreak: false,
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 14.0),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(18.0),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.add_rounded,
+                                          size: 20.0),
+                                      label: Text(
+                                        "add_lesson_btn".i18n,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                icon: const Icon(Icons.add_rounded, size: 20.0),
-                                label: Text(
-                                  "add_lesson_btn".i18n,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10.0),
-                            Expanded(
-                              flex: 2,
-                              child: FilledButton.tonalIcon(
-                                onPressed: () => _openEntryEditor(
-                                  weekday: weekday,
-                                  isBreak: true,
-                                ),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                      vertical: 14.0),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(18.0),
+                                  const SizedBox(width: 10.0),
+                                  Expanded(
+                                    flex: 2,
+                                    child: FilledButton.tonalIcon(
+                                      onPressed: () => _openEntryEditor(
+                                        weekday: weekday,
+                                        isBreak: true,
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                            vertical: 14.0),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius:
+                                              BorderRadius.circular(18.0),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.local_cafe_rounded,
+                                          size: 18.0),
+                                      label: Text(
+                                        "add_break_btn".i18n,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                icon: const Icon(Icons.local_cafe_rounded,
-                                    size: 18.0),
-                                label: Text(
-                                  "add_break_btn".i18n,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700),
-                                ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
                       ),
                     ),
                   ],
@@ -735,6 +857,27 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final bool sheetGlass = isIosLiquidGlassEnabled(context);
+
+    void submitForm() {
+      final title = _titleCtrl.text.trim().isEmpty
+          ? (_isBreak ? 'break_default'.i18n : 'lesson_default'.i18n)
+          : _titleCtrl.text.trim();
+      Navigator.of(context).pop(
+        widget.initial.copyWith(
+          isBreak: _isBreak,
+          lessonIndex: _isBreak ? '' : _indexCtrl.text.trim(),
+          title: title,
+          teacherName: _isBreak ? '' : _teacherCtrl.text.trim(),
+          room: _roomCtrl.text.trim(),
+          description: _descCtrl.text.trim(),
+          startHour: _startTime.hour,
+          startMinute: _startTime.minute,
+          endHour: _endTime.hour,
+          endMinute: _endTime.minute,
+        ),
+      );
+    }
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
@@ -748,162 +891,230 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Type switcher (Tanóra / Szünet)
-          Container(
-            padding: const EdgeInsets.all(4.0),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHigh,
-              borderRadius: BorderRadius.circular(16.0),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () => setState(() {
-                      _isBreak = false;
-                      if (_titleCtrl.text == 'Szünet' ||
-                          _titleCtrl.text == 'break_default'.i18n) {
-                        _titleCtrl.text = '';
-                      }
-                    }),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10.0),
-                      decoration: BoxDecoration(
-                        color: !_isBreak
-                            ? cs.secondaryContainer
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12.0),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        "lesson_default".i18n,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
+          if (sheetGlass)
+            IosLiquidGlassSegmentedControl(
+              labels: ["lesson_default".i18n, "break_default".i18n],
+              selectedIndex: _isBreak ? 1 : 0,
+              height: 38.0,
+              onChanged: (idx) {
+                setState(() {
+                  if (idx == 0) {
+                    _isBreak = false;
+                    if (_titleCtrl.text == 'Szünet' ||
+                        _titleCtrl.text == 'break_default'.i18n) {
+                      _titleCtrl.text = '';
+                    }
+                  } else {
+                    _isBreak = true;
+                    if (_titleCtrl.text.trim().isEmpty) {
+                      _titleCtrl.text = 'break_default'.i18n;
+                    }
+                  }
+                });
+              },
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(4.0),
+              decoration: BoxDecoration(
+                color: cs.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(16.0),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _isBreak = false;
+                        if (_titleCtrl.text == 'Szünet' ||
+                            _titleCtrl.text == 'break_default'.i18n) {
+                          _titleCtrl.text = '';
+                        }
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10.0),
+                        decoration: BoxDecoration(
                           color: !_isBreak
-                              ? cs.onSecondaryContainer
-                              : cs.onSurfaceVariant,
+                              ? cs.secondaryContainer
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          "lesson_default".i18n,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: !_isBreak
+                                ? cs.onSecondaryContainer
+                                : cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() {
+                        _isBreak = true;
+                        if (_titleCtrl.text.trim().isEmpty) {
+                          _titleCtrl.text = 'break_default'.i18n;
+                        }
+                      }),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10.0),
+                        decoration: BoxDecoration(
+                          color: _isBreak
+                              ? cs.secondaryContainer
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12.0),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          "break_default".i18n,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: _isBreak
+                                ? cs.onSecondaryContainer
+                                : cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 14.0),
+
+          // Start & End time pickers
+          if (sheetGlass)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final double halfW =
+                    ((constraints.maxWidth - 10.0) / 2.0).clamp(80.0, 420.0);
+                return Row(
+                  children: [
+                    IosLiquidGlassButton(
+                      label: '${"start_label".i18n}: ${_fmt(_startTime)}',
+                      sfSymbol: 'clock',
+                      isCapsule: false,
+                      cornerRadius: 16.0,
+                      width: halfW,
+                      height: 46.0,
+                      fontSize: 13.5,
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: _startTime,
+                        );
+                        if (picked != null) setState(() => _startTime = picked);
+                      },
+                    ),
+                    const SizedBox(width: 10.0),
+                    IosLiquidGlassButton(
+                      label: '${"end_label".i18n}: ${_fmt(_endTime)}',
+                      sfSymbol: 'clock.badge.checkmark',
+                      isCapsule: false,
+                      cornerRadius: 16.0,
+                      width: halfW,
+                      height: 46.0,
+                      fontSize: 13.5,
+                      onTap: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: _endTime,
+                        );
+                        if (picked != null) setState(() => _endTime = picked);
+                      },
+                    ),
+                  ],
+                );
+              },
+            )
+          else
+            Row(
+              children: [
                 Expanded(
                   child: GestureDetector(
-                    onTap: () => setState(() {
-                      _isBreak = true;
-                      if (_titleCtrl.text.trim().isEmpty) {
-                        _titleCtrl.text = 'break_default'.i18n;
-                      }
-                    }),
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _startTime,
+                      );
+                      if (picked != null) setState(() => _startTime = picked);
+                    },
                     child: Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10.0),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0, vertical: 12.0),
                       decoration: BoxDecoration(
-                        color: _isBreak
-                            ? cs.secondaryContainer
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(12.0),
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(16.0),
                       ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        "break_default".i18n,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: _isBreak
-                              ? cs.onSecondaryContainer
-                              : cs.onSurfaceVariant,
-                        ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.schedule_rounded,
+                              size: 19.0, color: cs.primary),
+                          const SizedBox(width: 8.0),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("start_label".i18n,
+                                  style: TextStyle(
+                                      fontSize: 11.0,
+                                      color: cs.onSurfaceVariant)),
+                              Text(_fmt(_startTime),
+                                  style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10.0),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () async {
+                      final picked = await showTimePicker(
+                        context: context,
+                        initialTime: _endTime,
+                      );
+                      if (picked != null) setState(() => _endTime = picked);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14.0, vertical: 12.0),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(16.0),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.schedule_send_rounded,
+                              size: 19.0, color: cs.primary),
+                          const SizedBox(width: 8.0),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text("end_label".i18n,
+                                  style: TextStyle(
+                                      fontSize: 11.0,
+                                      color: cs.onSurfaceVariant)),
+                              Text(_fmt(_endTime),
+                                  style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 14.0),
-
-          // Start & End time pickers
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: _startTime,
-                    );
-                    if (picked != null) setState(() => _startTime = picked);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14.0, vertical: 12.0),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(16.0),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule_rounded,
-                            size: 19.0, color: cs.primary),
-                        const SizedBox(width: 8.0),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("start_label".i18n,
-                                style: TextStyle(
-                                    fontSize: 11.0,
-                                    color: cs.onSurfaceVariant)),
-                            Text(_fmt(_startTime),
-                                style: const TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10.0),
-              Expanded(
-                child: GestureDetector(
-                  onTap: () async {
-                    final picked = await showTimePicker(
-                      context: context,
-                      initialTime: _endTime,
-                    );
-                    if (picked != null) setState(() => _endTime = picked);
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14.0, vertical: 12.0),
-                    decoration: BoxDecoration(
-                      color: cs.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(16.0),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule_send_rounded,
-                            size: 19.0, color: cs.primary),
-                        const SizedBox(width: 8.0),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text("end_label".i18n,
-                                style: TextStyle(
-                                    fontSize: 11.0,
-                                    color: cs.onSurfaceVariant)),
-                            Text(_fmt(_endTime),
-                                style: const TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w700)),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 12.0),
 
           if (!_isBreak)
@@ -956,43 +1167,36 @@ class _EntryFormSheetState extends State<_EntryFormSheet> {
           ),
 
           const SizedBox(height: 6.0),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: () {
-                final title = _titleCtrl.text.trim().isEmpty
-                    ? (_isBreak
-                        ? 'break_default'.i18n
-                        : 'lesson_default'.i18n)
-                    : _titleCtrl.text.trim();
-                Navigator.of(context).pop(
-                  widget.initial.copyWith(
-                    isBreak: _isBreak,
-                    lessonIndex: _isBreak ? '' : _indexCtrl.text.trim(),
-                    title: title,
-                    teacherName: _isBreak ? '' : _teacherCtrl.text.trim(),
-                    room: _roomCtrl.text.trim(),
-                    description: _descCtrl.text.trim(),
-                    startHour: _startTime.hour,
-                    startMinute: _startTime.minute,
-                    endHour: _endTime.hour,
-                    endMinute: _endTime.minute,
+          if (sheetGlass)
+            LayoutBuilder(
+              builder: (context, constraints) => IosLiquidGlassButton(
+                label: "save".i18n,
+                sfSymbol: 'checkmark',
+                isProminent: true,
+                width: constraints.maxWidth,
+                height: 48.0,
+                fontSize: 15.5,
+                onTap: submitForm,
+              ),
+            )
+          else
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: submitForm,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14.0),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16.0),
                   ),
-                );
-              },
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14.0),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.0),
+                ),
+                child: Text(
+                  "save".i18n,
+                  style: const TextStyle(
+                      fontSize: 15.5, fontWeight: FontWeight.w700),
                 ),
               ),
-              child: Text(
-                "save".i18n,
-                style: const TextStyle(
-                    fontSize: 15.5, fontWeight: FontWeight.w700),
-              ),
             ),
-          ),
         ],
       ),
     );

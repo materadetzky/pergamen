@@ -1,4 +1,5 @@
 import ActivityKit
+import Security
 import WidgetKit
 import SwiftUI
 
@@ -492,6 +493,109 @@ private func discoverWidgetAppGroups() -> [String] {
     return result
 }
 
+private func discoverWidgetSharedKeychainGroups() -> [String] {
+    var result: [String] = []
+    func add(_ g: String) {
+        let trimmed = g.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty && !trimmed.contains("*") && !result.contains(trimmed) {
+            result.append(trimmed)
+        }
+    }
+
+    var baseBid = Bundle.main.bundleIdentifier ?? "app.pergamen.students"
+    if baseBid.hasSuffix(".livecard") {
+        baseBid = String(baseBid.dropLast(".livecard".count))
+    }
+
+    let bundleURL = Bundle.main.bundleURL
+    var candidateBundles: [URL] = [bundleURL]
+    if bundleURL.pathExtension == "appex" {
+        let parentApp = bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        if parentApp.pathExtension == "app" {
+            // Prioritize parent Runner.app provisioning profile first
+            candidateBundles.insert(parentApp, at: 0)
+        }
+    }
+
+    for bURL in candidateBundles {
+        let provURL = bURL.appendingPathComponent("embedded.mobileprovision")
+        if let rawData = try? Data(contentsOf: provURL),
+           let latin = String(data: rawData, encoding: .isoLatin1),
+           let startRange = latin.range(of: "<plist"),
+           let endRange = latin.range(of: "</plist>"),
+           startRange.lowerBound < endRange.upperBound {
+            let xmlSlice = String(latin[startRange.lowerBound..<endRange.upperBound])
+            if let plistData = xmlSlice.data(using: .utf8),
+               let plist = (try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil)) as? [String: Any],
+               let ent = plist["Entitlements"] as? [String: Any] {
+                var teamPrefix = ""
+                if let teams = ent["com.apple.developer.team-identifier"] as? String, !teams.isEmpty {
+                    teamPrefix = teams
+                } else if let teamsArr = plist["TeamIdentifier"] as? [String], let first = teamsArr.first {
+                    teamPrefix = first
+                }
+                if var appId = ent["application-identifier"] as? String, !appId.isEmpty {
+                    if teamPrefix.isEmpty, let dot = appId.firstIndex(of: ".") {
+                        teamPrefix = String(appId[..<dot])
+                    }
+                    if appId.hasSuffix(".livecard") {
+                        let parentAppId = String(appId.dropLast(".livecard".count))
+                        add(parentAppId)
+                    }
+                    add(appId)
+                }
+                if !teamPrefix.isEmpty {
+                    add("\(teamPrefix).app.pergamen.widget.shared")
+                    add("\(teamPrefix).\(baseBid)")
+                }
+                if let kcGroups = ent["keychain-access-groups"] as? [String] {
+                    for g in kcGroups {
+                        if g.hasSuffix(".*") {
+                            let prefix = String(g.dropLast(2))
+                            add("\(prefix).app.pergamen.widget.shared")
+                            add("\(prefix).\(baseBid)")
+                        } else {
+                            if g.hasSuffix(".livecard") {
+                                add(String(g.dropLast(".livecard".count)))
+                            }
+                            add(g)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    return result
+}
+
+private func readWidgetKeychainPayloads() -> [String] {
+    var out: [String] = []
+    let groups = discoverWidgetSharedKeychainGroups()
+    var targets: [String?] = groups.map { Optional($0) }
+    targets.append(nil)
+
+    for group in targets {
+        var query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.pergamen.widget.shared",
+            kSecAttrAccount as String: "payload_json",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne,
+        ]
+        if let g = group {
+            query[kSecAttrAccessGroup as String] = g
+        }
+        var item: CFTypeRef?
+        if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+           let data = item as? Data,
+           let str = String(data: data, encoding: .utf8),
+           !str.isEmpty {
+            out.append(str)
+        }
+    }
+    return out
+}
+
 struct PergamenWidgetRowData: Identifiable {
     let id = UUID()
     let badge: String
@@ -515,41 +619,52 @@ struct PergamenWidgetPayloadData {
     var graphPoints: [Double] = []
 
     static func load() -> PergamenWidgetPayloadData {
-        var rawJson: String? = nil
+        var candidates: [String] = []
         let groupIds = discoverWidgetAppGroups()
 
-        // 1. Check shared container files first (bypasses cfprefsd cross-process caching)
+        // 1. Check shared App Group container files
         for gid in groupIds {
             if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
                 let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
                 if let data = try? Data(contentsOf: fileURL),
                    let str = String(data: data, encoding: .utf8),
                    !str.isEmpty {
-                    rawJson = str
-                    break
+                    candidates.append(str)
                 }
             }
         }
 
-        // 2. Fallback to shared UserDefaults suites across all candidate App Groups
-        if rawJson == nil {
-            for gid in groupIds {
-                if let str = UserDefaults(suiteName: gid)?.string(forKey: "pergamen_widget_payload"),
-                   !str.isEmpty {
-                    rawJson = str
-                    break
+        // 2. Check Shared Team Keychain (works even when free Apple ID sideloaders strip App Groups!)
+        candidates.append(contentsOf: readWidgetKeychainPayloads())
+
+        // 3. Check shared UserDefaults suites across all candidate App Groups
+        for gid in groupIds {
+            if let str = UserDefaults(suiteName: gid)?.string(forKey: "pergamen_widget_payload"),
+               !str.isEmpty {
+                candidates.append(str)
+            }
+        }
+
+        // 4. Last-resort standard UserDefaults
+        if let stdStr = UserDefaults.standard.string(forKey: "pergamen_widget_payload"),
+           !stdStr.isEmpty {
+            candidates.append(stdStr)
+        }
+
+        var bestDict: [String: Any]? = nil
+        var bestEpoch: Int64 = -1
+        for candidate in candidates {
+            if let data = candidate.data(using: .utf8),
+               let parsed = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
+                let epoch = (parsed["updatedAtEpoch"] as? NSNumber)?.int64Value ?? 0
+                if bestDict == nil || epoch >= bestEpoch {
+                    bestDict = parsed
+                    bestEpoch = epoch
                 }
             }
         }
 
-        // 3. Last-resort standard UserDefaults
-        if rawJson == nil {
-            rawJson = UserDefaults.standard.string(forKey: "pergamen_widget_payload")
-        }
-
-        guard let jsonStr = rawJson,
-              let data = jsonStr.data(using: .utf8),
-              let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+        guard let dict = bestDict else {
             return PergamenWidgetPayloadData()
         }
 

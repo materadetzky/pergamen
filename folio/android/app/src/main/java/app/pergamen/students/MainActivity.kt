@@ -1,11 +1,17 @@
 package app.pergamen.students
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.util.Log
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import app.pergamen.students.live_activity.LiveLessonNotificationManager
 import app.pergamen.students.notifications.AlertNotificationManager
@@ -22,6 +28,8 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
     private val TAG = "PergamenPhone.MainActivity"
 
     private var wearSync: WearSyncManager? = null
+    private var accelSensorManager: SensorManager? = null
+    private var accelSensorListener: SensorEventListener? = null
 
     companion object {
         var wearChannel: MethodChannel? = null
@@ -177,6 +185,34 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                 else -> result.notImplemented()
             }
         }
+
+        // ── Welcome Screen Accelerometer EventChannel ─────────────────────
+        EventChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.pergamen.students/accelerometer"
+        ).setStreamHandler(object : EventChannel.StreamHandler {
+            override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                val sm = getSystemService(Context.SENSOR_SERVICE) as? SensorManager ?: return
+                val sensor = sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
+                accelSensorManager = sm
+                val listener = object : SensorEventListener {
+                    override fun onSensorChanged(event: SensorEvent?) {
+                        val v = event?.values ?: return
+                        if (v.size >= 3) {
+                            events?.success(listOf(v[0].toDouble(), v[1].toDouble(), v[2].toDouble()))
+                        }
+                    }
+                    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+                }
+                accelSensorListener = listener
+                sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME)
+            }
+
+            override fun onCancel(arguments: Any?) {
+                accelSensorListener?.let { accelSensorManager?.unregisterListener(it) }
+                accelSensorListener = null
+            }
+        })
 
         // ── Privileged API (Shizuku / Porter / Dhizuku / Shevery / Manual ADB) ──
         ShizukuUpdateManager.init(this)
@@ -340,6 +376,9 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
     }
 
     override fun onDestroy() {
+        accelSensorListener?.let { accelSensorManager?.unregisterListener(it) }
+        accelSensorListener = null
+        accelSensorManager = null
         wearChannel = null
         wearSync = null
         super.onDestroy()

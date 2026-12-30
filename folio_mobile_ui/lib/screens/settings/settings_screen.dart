@@ -285,12 +285,13 @@ class SettingsScreenState extends State<SettingsScreen>
       setState(() => _searchQuery = _searchController.text);
     });
     _scrollController.addListener(_updateActiveCategory);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      futureRelease = Provider.of<UpdateProvider>(context, listen: false)
-          .installedVersion();
-      _refreshShizukuStatus();
-      setState(() {});
-    });
+    futureRelease = Provider.of<UpdateProvider>(context, listen: false)
+        .installedVersion();
+    if (Platform.isAndroid) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _refreshShizukuStatus();
+      });
+    }
   }
 
   @override
@@ -1249,7 +1250,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.31",
+                                  "Pergamen v1.2.32",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!

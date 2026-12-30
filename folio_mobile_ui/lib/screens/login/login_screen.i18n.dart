@@ -37,8 +37,22 @@ extension Localization on String {
           "welcome_title_4": "Take as many notes as you want.",
           "welcome_text_4":
               "You can also organise your notes by lesson in the built-in notebook, so you can find everything in one app.",
-          "login_w_kreta_acc": "Log in with your e-KRÉTA account",
+          "login_w_kreta_acc": "Log in with e-KRÉTA",
           "demo_login": "Try demo mode",
+          "firka_title_1": "Welcome to Pergamen!",
+          "firka_sub_1":
+              "The e-KRÉTA client you'll actually enjoy using — fast, modern, and open-source.",
+          "firka_title_2": "Clear grades & rich statistics",
+          "firka_sub_2":
+              "Track your grade trends on interactive charts, simulate ghost grades, and set goals.",
+          "firka_title_3": "Your timetable at a glance",
+          "firka_sub_3":
+              "Live lesson tracking, custom timetable, break countdowns, and Home Screen widgets.",
+          "firka_title_4": "Make it truly yours",
+          "firka_sub_4":
+              "Themes, custom icons, subject renaming, streaks, and more — tilt your phone!",
+          "privacy_prefix": "By logging in, you accept the ",
+          "privacy_suffix": ".",
         },
         "hu-HU": {
           "username": "Felhasználónév",
@@ -76,6 +90,20 @@ extension Localization on String {
               "A beépített jegyzetfüzetbe órák szerint is rendezheted a jegyzeteidet, így mindent megtalálsz egy appban.",
           "login_w_kreta_acc": "Bejelentkezés e-KRÉTA fiókkal",
           "demo_login": "Demo mód kipróbálása",
+          "firka_title_1": "Üdvözlünk a Pergamenben!",
+          "firka_sub_1":
+              "Az e-KRÉTA kliens, amit tényleg élmény használni — gyors, modern és nyílt forráskódú.",
+          "firka_title_2": "Átlátható jegyek és átlagok",
+          "firka_sub_2":
+              "Kövesd a jegyeid alakulását grafikonokon, számolj szellem-jegyekkel és tűzz ki célokat.",
+          "firka_title_3": "Órarend egyetlen pillantásra",
+          "firka_sub_3":
+              "Élő órakövetés, egyéni órarend, szünet-visszaszámláló és kezdőképernyő widgetek.",
+          "firka_title_4": "Tedd teljesen a magadévá",
+          "firka_sub_4":
+              "Témák, egyedi ikonok, tantárgy-átnevezés, streak és még sok más — döntsd meg a telefont!",
+          "privacy_prefix": "A bejelentkezéssel elfogadod az ",
+          "privacy_suffix": " feltételeit.",
         },
         "de-DE": {
           "username": "Benutzername",
@@ -113,6 +141,20 @@ extension Localization on String {
               "You can also organise your notes by lesson in the built-in notebook, so you can find everything in one app.",
           "login_w_kreta_acc": "Mit e-KRÉTA-Konto anmelden",
           "demo_login": "Demo-Modus ausprobieren",
+          "firka_title_1": "Willkommen bei Pergamen!",
+          "firka_sub_1":
+              "Der e-KRÉTA-Client, der wirklich Spaß macht — schnell, modern und Open-Source.",
+          "firka_title_2": "Übersichtliche Noten & Schnitte",
+          "firka_sub_2":
+              "Verfolge deinen Notenverlauf in Diagrammen, simuliere Noten und setze Ziele.",
+          "firka_title_3": "Dein Stundenplan auf einen Blick",
+          "firka_sub_3":
+              "Live-Stunden, eigener Stundenplan, Ferien-Countdown und Startbildschirm-Widgets.",
+          "firka_title_4": "Mach es ganz zu deinem",
+          "firka_sub_4":
+              "Themen, eigene Icons, Fächer umbenennen, Streaks und mehr — neige dein Handy!",
+          "privacy_prefix": "Mit der Anmeldung akzeptierst du die ",
+          "privacy_suffix": ".",
         },
       };
 

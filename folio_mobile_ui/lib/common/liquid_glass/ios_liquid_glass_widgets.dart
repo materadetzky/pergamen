@@ -85,10 +85,12 @@ double _measureSingleLineTextWidth(
   return painter.width;
 }
 
-/// Mounts a native `UiKitView` immediately for stationary/header controls, and
-/// lazily within viewport bounds (`[-320, screenHeight + 320]`) when inside a
-/// long [Scrollable] (e.g. SettingsScreen with 35+ controls), keeping route
-/// push and finger swipe-back animations smooth at 120Hz.
+/// Mounts a native `UiKitView` after any active route slide-in transition
+/// completes, and lazily within viewport bounds (`[-120, screenHeight + 120]`)
+/// when inside a long vertical [Scrollable] (e.g. SettingsScreen with 35+
+/// controls). During the ~300ms route push animation, renders a lightweight
+/// static geometry-matched [placeholder] so zero `UIHostingController`s spawn
+/// mid-transition — eliminating route-push frame drops and flashes completely.
 class _ViewportAwareUiKitHost extends StatefulWidget {
   const _ViewportAwareUiKitHost({
     required this.viewType,
@@ -96,6 +98,7 @@ class _ViewportAwareUiKitHost extends StatefulWidget {
     required this.onPlatformViewCreated,
     this.gestureRecognizers,
     this.eager = false,
+    this.placeholder,
   });
 
   final String viewType;
@@ -103,6 +106,7 @@ class _ViewportAwareUiKitHost extends StatefulWidget {
   final PlatformViewCreatedCallback onPlatformViewCreated;
   final Set<Factory<OneSequenceGestureRecognizer>>? gestureRecognizers;
   final bool eager;
+  final Widget? placeholder;
 
   @override
   State<_ViewportAwareUiKitHost> createState() =>
@@ -111,6 +115,7 @@ class _ViewportAwareUiKitHost extends StatefulWidget {
 
 class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
   ScrollPosition? _scrollPosition;
+  Animation<double>? _routeAnimation;
   bool _mountedNative = false;
   bool _checkScheduled = false;
 
@@ -118,14 +123,53 @@ class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_mountedNative) return;
+
+    final anim = ModalRoute.of(context)?.animation;
+    if (anim != null && anim.status != AnimationStatus.completed) {
+      if (_routeAnimation != anim) {
+        _routeAnimation?.removeStatusListener(_onRouteStatusChanged);
+        _routeAnimation = anim;
+        _routeAnimation!.addStatusListener(_onRouteStatusChanged);
+      }
+      return;
+    }
+
+    _detachRouteListener();
+    _activateViewportOrMount(inBuildPhase: true);
+  }
+
+  void _detachRouteListener() {
+    _routeAnimation?.removeStatusListener(_onRouteStatusChanged);
+    _routeAnimation = null;
+  }
+
+  void _onRouteStatusChanged(AnimationStatus status) {
+    if (!mounted || _mountedNative) return;
+    if (status == AnimationStatus.completed) {
+      _detachRouteListener();
+      _activateViewportOrMount(inBuildPhase: false);
+    }
+  }
+
+  void _activateViewportOrMount({required bool inBuildPhase}) {
+    if (_mountedNative || !mounted) return;
     if (widget.eager) {
-      _mountedNative = true;
+      if (inBuildPhase) {
+        _mountedNative = true;
+      } else {
+        setState(() => _mountedNative = true);
+      }
       return;
     }
     final scrollable = Scrollable.maybeOf(context);
-    if (scrollable == null || scrollable.axisDirection == AxisDirection.left ||
+    if (scrollable == null ||
+        scrollable.axisDirection == AxisDirection.left ||
         scrollable.axisDirection == AxisDirection.right) {
-      _mountedNative = true;
+      if (inBuildPhase) {
+        _mountedNative = true;
+      } else {
+        setState(() => _mountedNative = true);
+      }
       return;
     }
     final pos = scrollable.position;
@@ -143,6 +187,10 @@ class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _checkScheduled = false;
       if (!mounted || _mountedNative) return;
+      final anim = _routeAnimation;
+      if (anim != null && anim.status != AnimationStatus.completed) {
+        return;
+      }
       final ro = context.findRenderObject();
       if (ro is! RenderBox || !ro.hasSize || !ro.attached) {
         return;
@@ -150,7 +198,7 @@ class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
       final double screenH = MediaQuery.sizeOf(context).height;
       final double dy = ro.localToGlobal(Offset.zero).dy;
       final double h = ro.size.height;
-      if (dy + h >= -320.0 && dy <= screenH + 320.0) {
+      if (dy + h >= -120.0 && dy <= screenH + 120.0) {
         _scrollPosition?.removeListener(_scheduleViewportCheck);
         _scrollPosition = null;
         setState(() => _mountedNative = true);
@@ -160,6 +208,7 @@ class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
 
   @override
   void dispose() {
+    _detachRouteListener();
     _scrollPosition?.removeListener(_scheduleViewportCheck);
     _scrollPosition = null;
     super.dispose();
@@ -168,7 +217,7 @@ class _ViewportAwareUiKitHostState extends State<_ViewportAwareUiKitHost> {
   @override
   Widget build(BuildContext context) {
     if (!_mountedNative) {
-      return const SizedBox.expand();
+      return widget.placeholder ?? const SizedBox.expand();
     }
     return UiKitView(
       viewType: widget.viewType,
@@ -430,6 +479,13 @@ class _IosLiquidGlassButtonState extends State<IosLiquidGlassButton> {
     });
 
     final double resolvedW = _resolveWidth(context);
+    final cs = Theme.of(context).colorScheme;
+    final Color fgColor = widget.isProminent
+        ? Colors.white
+        : (widget.foregroundColor ?? cs.onSurface);
+    final Color bgColor = widget.isProminent
+        ? (widget.tintColor ?? cs.primary)
+        : cs.onSurface.withValues(alpha: 0.08);
     return SizedBox(
       width: resolvedW,
       height: widget.height,
@@ -437,6 +493,53 @@ class _IosLiquidGlassButtonState extends State<IosLiquidGlassButton> {
         eager: true,
         viewType: 'app.pergamen.students/liquid_glass_button',
         creationParams: _buildCfg(context),
+        placeholder: DecoratedBox(
+          decoration: BoxDecoration(
+            color: bgColor,
+            shape: widget.isCircle ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: widget.isCircle
+                ? null
+                : BorderRadius.circular(
+                    widget.isCapsule ? widget.height / 2 : widget.cornerRadius),
+          ),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.iconData != null)
+                  Icon(widget.iconData, size: widget.iconSize, color: fgColor)
+                else if (widget.sfSymbol == 'chevron.left')
+                  Icon(Icons.arrow_back_ios_new_rounded,
+                      size: widget.iconSize, color: fgColor)
+                else if (widget.sfSymbol == 'xmark')
+                  Icon(Icons.close_rounded,
+                      size: widget.iconSize, color: fgColor)
+                else if (widget.sfSymbol == 'plus')
+                  Icon(Icons.add_rounded,
+                      size: widget.iconSize, color: fgColor)
+                else if (widget.sfSymbol == 'checkmark')
+                  Icon(Icons.check_rounded,
+                      size: widget.iconSize, color: fgColor),
+                if (widget.label.isNotEmpty &&
+                    (widget.iconData != null || widget.sfSymbol.isNotEmpty))
+                  const SizedBox(width: 5.0),
+                if (widget.label.isNotEmpty)
+                  Flexible(
+                    child: Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: widget.fontSize,
+                        fontWeight: FontWeight.w600,
+                        color: fgColor,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
         gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
           Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
         },
@@ -457,6 +560,8 @@ class IosLiquidGlassMenuButton<T> extends StatefulWidget {
     this.width,
     this.height = 36.0,
     this.foregroundColor,
+    this.iconOnlySfSymbol = '',
+    this.isCircle = false,
   });
 
   final T value;
@@ -465,6 +570,8 @@ class IosLiquidGlassMenuButton<T> extends StatefulWidget {
   final double? width;
   final double height;
   final Color? foregroundColor;
+  final String iconOnlySfSymbol;
+  final bool isCircle;
 
   @override
   State<IosLiquidGlassMenuButton<T>> createState() =>
@@ -491,8 +598,10 @@ class _IosLiquidGlassMenuButtonState<T>
     final tint = theme.colorScheme.primary.toARGB32();
 
     return <String, dynamic>{
-      'selectedId': '$selIdx',
+      'selectedId': widget.iconOnlySfSymbol.isNotEmpty ? '' : '$selIdx',
       'selectedTitle': selLabel,
+      'iconOnlySymbol': widget.iconOnlySfSymbol,
+      'isCircle': widget.isCircle,
       'isDark': isDark,
       'tint': tint,
       'foreground': fg,
@@ -511,6 +620,8 @@ class _IosLiquidGlassMenuButtonState<T>
     if (a == null) return false;
     if (a['selectedId'] != b['selectedId'] ||
         a['selectedTitle'] != b['selectedTitle'] ||
+        a['iconOnlySymbol'] != b['iconOnlySymbol'] ||
+        a['isCircle'] != b['isCircle'] ||
         a['isDark'] != b['isDark'] ||
         a['tint'] != b['tint'] ||
         a['foreground'] != b['foreground']) {
@@ -545,7 +656,7 @@ class _IosLiquidGlassMenuButtonState<T>
         if (idx != null && idx >= 0 && idx < widget.options.length) {
           HapticFeedback.selectionClick();
           final picked = widget.options[idx].value;
-          if (picked != widget.value) {
+          if (widget.iconOnlySfSymbol.isNotEmpty || picked != widget.value) {
             widget.onChanged(picked);
           }
         }
@@ -561,6 +672,8 @@ class _IosLiquidGlassMenuButtonState<T>
 
   double _resolveWidth(BuildContext context) {
     if (widget.width != null) return widget.width!;
+    if (widget.isCircle) return widget.height;
+    if (widget.iconOnlySfSymbol.isNotEmpty) return widget.height;
     final selIdx = _selectedIndex();
     final selLabel =
         widget.options.isNotEmpty ? widget.options[selIdx].label : '';
@@ -574,12 +687,57 @@ class _IosLiquidGlassMenuButtonState<T>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync(context);
     });
+    final cs = Theme.of(context).colorScheme;
+    final fgColor = widget.foregroundColor ?? cs.onSurface;
+    final selIdx = _selectedIndex();
+    final selLabel =
+        widget.options.isNotEmpty ? widget.options[selIdx].label : '';
+
     return SizedBox(
       width: _resolveWidth(context),
       height: widget.height,
       child: _ViewportAwareUiKitHost(
         viewType: 'app.pergamen.students/liquid_glass_menu',
         creationParams: _buildCfg(context),
+        placeholder: DecoratedBox(
+          decoration: BoxDecoration(
+            color: cs.onSurface.withValues(alpha: 0.08),
+            shape: widget.isCircle ? BoxShape.circle : BoxShape.rectangle,
+            borderRadius: widget.isCircle
+                ? null
+                : BorderRadius.circular(widget.height / 2),
+          ),
+          child: Center(
+            child: widget.iconOnlySfSymbol.isNotEmpty
+                ? Icon(Icons.more_horiz_rounded, size: 18.0, color: fgColor)
+                : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12.0),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            selLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: fgColor,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4.0),
+                        Icon(
+                          Icons.unfold_more_rounded,
+                          size: 15.0,
+                          color: fgColor.withValues(alpha: 0.72),
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+        ),
         gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
           Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
           Factory<LongPressGestureRecognizer>(
@@ -704,6 +862,11 @@ class _IosLiquidGlassSegmentedControlState
       if (mounted) _sync(context);
     });
 
+    final cs = Theme.of(context).colorScheme;
+    final fgColor = widget.foregroundColor ?? cs.onSurface;
+    final int count = widget.labels.length;
+    final int safeIdx = count > 0 ? widget.selectedIndex.clamp(0, count - 1) : 0;
+
     return SizedBox(
       height: widget.height,
       width: double.infinity,
@@ -711,6 +874,45 @@ class _IosLiquidGlassSegmentedControlState
         eager: true,
         viewType: 'app.pergamen.students/liquid_glass_segmented',
         creationParams: _buildCfg(context),
+        placeholder: count == 0
+            ? const SizedBox.expand()
+            : Container(
+                padding: const EdgeInsets.all(3.0),
+                decoration: BoxDecoration(
+                  color: cs.onSurface.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(widget.height / 2),
+                ),
+                child: Row(
+                  children: List<Widget>.generate(count, (i) {
+                    final bool sel = i == safeIdx;
+                    return Expanded(
+                      child: Container(
+                        alignment: Alignment.center,
+                        decoration: sel
+                            ? BoxDecoration(
+                                color: cs.surface.withValues(alpha: 0.85),
+                                borderRadius:
+                                    BorderRadius.circular(widget.height / 2),
+                              )
+                            : null,
+                        child: Text(
+                          widget.labels[i],
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.0,
+                            fontWeight:
+                                sel ? FontWeight.w700 : FontWeight.w600,
+                            color: sel
+                                ? (widget.tintColor ?? cs.primary)
+                                : fgColor.withValues(alpha: 0.72),
+                          ),
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
         gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
           Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
           Factory<HorizontalDragGestureRecognizer>(
@@ -895,12 +1097,37 @@ class _IosLiquidGlassSwitchState extends State<IosLiquidGlassSwitch> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync(context);
     });
+    final cs = Theme.of(context).colorScheme;
     return SizedBox(
       width: 70.0,
       height: 34.0,
       child: _ViewportAwareUiKitHost(
         viewType: 'app.pergamen.students/liquid_glass_switch',
         creationParams: _buildCfg(context),
+        placeholder: Align(
+          alignment: Alignment.centerRight,
+          child: Container(
+            width: 51.0,
+            height: 31.0,
+            padding: const EdgeInsets.all(2.0),
+            decoration: BoxDecoration(
+              color: widget.value
+                  ? cs.primary
+                  : cs.onSurface.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(16.0),
+            ),
+            alignment:
+                widget.value ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: 27.0,
+              height: 27.0,
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
         gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
           Factory<TapGestureRecognizer>(() => TapGestureRecognizer()),
           Factory<HorizontalDragGestureRecognizer>(
@@ -1025,12 +1252,32 @@ class _IosLiquidGlassSliderState extends State<IosLiquidGlassSlider> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _sync(context);
     });
+    final cs = Theme.of(context).colorScheme;
+    final activeC = widget.activeColor ?? cs.primary;
+    final double ratio = widget.max > widget.min
+        ? ((widget.value - widget.min) / (widget.max - widget.min))
+            .clamp(0.0, 1.0)
+        : 0.0;
     return SizedBox(
       height: 38.0,
       width: double.infinity,
       child: _ViewportAwareUiKitHost(
         viewType: 'app.pergamen.students/liquid_glass_slider',
         creationParams: _buildCfg(context),
+        placeholder: Center(
+          child: SizedBox(
+            height: 6.0,
+            width: double.infinity,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3.0),
+              child: LinearProgressIndicator(
+                value: ratio,
+                backgroundColor: cs.onSurface.withValues(alpha: 0.14),
+                valueColor: AlwaysStoppedAnimation<Color>(activeC),
+              ),
+            ),
+          ),
+        ),
         gestureRecognizers: <Factory<OneSequenceGestureRecognizer>>{
           Factory<HorizontalDragGestureRecognizer>(
               () => HorizontalDragGestureRecognizer()),

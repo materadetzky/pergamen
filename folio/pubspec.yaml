@@ -3,7 +3,7 @@ description: "Egy nem hivatalos e-KRÉTA kliens, diákoktól diákoknak."
 homepage: https://folio.zan1456.dev
 publish_to: "none"
 
-version: 1.2.31+62
+version: 1.2.32+63
 
 environment:
   sdk: ^3.6.0
@@ -63,6 +63,7 @@ flutter:
     - assets/icons/pergamen_emblem.png
     - assets/icons/app_icons/
     - assets/images/
+    - assets/images/welcome_carousel/
     - assets/svg/menu_icons/
     - assets/other/dirtywords.xml
     - assets/svg/

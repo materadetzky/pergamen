@@ -1,461 +1,477 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pergamen — ADB Manuális Indítás Útmutató (Manual Start Tutorial)</title>
-  <meta name="description" content="Lépésről lépésre útmutató az ADB telepítéséhez (Windows, macOS, Linux), az USB hibakeresés bekapcsolásához és a Pergamen háttérszolgáltatás elindításához.">
-  <meta name="theme-color" content="#070b14">
-  <link rel="icon" type="image/png" href="../assets/favicon.png">
-  <link rel="apple-touch-icon" href="../assets/logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../subpage.css">
-  <style>
-    .guide-wrap {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 3rem 1.25rem 5rem;
-      position: relative;
-      z-index: 2;
-    }
-    .guide-hero {
-      text-align: center;
-      margin-bottom: 2.75rem;
-    }
-    .lang-toggle {
-      display: inline-flex;
-      gap: 0.35rem;
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid var(--border-subtle);
-      padding: 0.3rem;
-      border-radius: 999px;
-      margin-bottom: 1.25rem;
-    }
-    .lang-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.82rem;
-      padding: 0.38rem 0.9rem;
-      border-radius: 999px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .lang-btn.active {
-      background: var(--primary-blue);
-      color: #fff;
-    }
-    .step-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 1.75rem;
-      margin-bottom: 1.5rem;
-      box-shadow: var(--shadow-card);
-    }
-    .step-header {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-      margin-bottom: 1rem;
-    }
-    .step-num {
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary-blue), var(--accent-cyan));
-      color: #fff;
-      font-weight: 800;
-      font-size: 1rem;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .step-title {
-      font-size: 1.28rem;
-      font-weight: 800;
-      color: var(--text-main);
-    }
-    .step-body {
-      color: var(--text-muted);
-      font-size: 0.96rem;
-      line-height: 1.7;
-    }
-    .step-body ul, .step-body ol {
-      padding-left: 1.3rem;
-      margin: 0.65rem 0;
-    }
-    .step-body li {
-      margin-bottom: 0.45rem;
-    }
-    .step-body strong {
-      color: var(--text-main);
-    }
-    .os-tabs {
-      display: flex;
-      gap: 0.5rem;
-      flex-wrap: wrap;
-      margin: 1rem 0 1.15rem;
-    }
-    .os-tab {
-      background: rgba(30, 41, 59, 0.65);
-      border: 1px solid var(--border-subtle);
-      color: var(--text-muted);
-      padding: 0.55rem 1.1rem;
-      border-radius: 12px;
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    .os-tab.active {
-      background: rgba(59, 130, 246, 0.2);
-      border-color: var(--primary-light);
-      color: #fff;
-    }
-    .os-pane {
-      display: none;
-    }
-    .os-pane.active {
-      display: block;
-    }
-    .code-box {
-      background: #050811;
-      border: 1px solid rgba(96, 165, 250, 0.24);
-      border-radius: 14px;
-      padding: 0.95rem 1.1rem;
-      margin: 0.75rem 0;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.85rem;
-    }
-    .code-box code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.84rem;
-      color: #e2e8f0;
-      word-break: break-all;
-      line-height: 1.55;
-    }
-    .copy-btn {
-      background: rgba(59, 130, 246, 0.18);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      color: var(--primary-light);
-      font-family: inherit;
-      font-weight: 700;
-      font-size: 0.78rem;
-      padding: 0.45rem 0.85rem;
-      border-radius: 10px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: all 0.2s ease;
-    }
-    .copy-btn:hover {
-      background: var(--primary-blue);
-      color: #fff;
-    }
-    .tip-banner {
-      background: rgba(56, 189, 248, 0.09);
-      border: 1px solid rgba(56, 189, 248, 0.28);
-      border-radius: 14px;
-      padding: 0.95rem 1.15rem;
-      margin-top: 0.9rem;
-      color: #cbd5e1;
-      font-size: 0.9rem;
-    }
-    [data-lang="en"] { display: none; }
-    body.lang-en [data-lang="hu"] { display: none; }
-    body.lang-en [data-lang="en"] { display: block; }
-    body.lang-en span[data-lang="en"] { display: inline; }
-  </style>
-</head>
-<body>
-  <div class="ambient-glow" aria-hidden="true">
-    <div class="ambient-blob-1"></div>
-    <div class="ambient-blob-2"></div>
-  </div>
+<!doctype html>
+<html lang="hu" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/logo.png" />
+    <title>ADB Útmutató – Pergamen</title>
+    <meta name="description" content="Lépésről lépésre útmutató az ADB telepítéséhez (Windows, macOS, Linux), az USB-hibakeresés bekapcsolásához és a Pergamen háttérszolgáltatás elindításához." />
+    <script>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600&family=JetBrains+Mono:wght@500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../style.css" />
+    <style>
+      .adb-steps {
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        width: 100%;
+      }
+      .adb-step-head {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .adb-step-head h2 {
+        margin: 0 !important;
+      }
+      .adb-os-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 4px 0;
+      }
+      .adb-os-pane {
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .adb-os-pane.is-active {
+        display: flex;
+      }
+      .adb-code {
+        width: 100%;
+        background: var(--btn-2);
+        box-shadow: var(--card-shadow);
+        border: 1px solid var(--accent-15);
+        border-radius: 16px;
+        padding: 12px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .adb-code code {
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13.5px;
+        line-height: 1.5;
+        color: var(--text);
+        word-break: break-all;
+      }
+      .adb-tip {
+        width: 100%;
+        background: var(--accent-15);
+        border-radius: 16px;
+        padding: 14px 16px;
+        color: var(--text);
+        font-size: 15px;
+        line-height: 1.45;
+      }
+      [data-lang="en"] {
+        display: none !important;
+      }
+      body.is-en [data-lang="hu"] {
+        display: none !important;
+      }
+      body.is-en [data-lang="en"] {
+        display: block !important;
+      }
+      body.is-en span[data-lang="en"] {
+        display: inline !important;
+      }
+      body.is-en div.adb-steps[data-lang="en"] {
+        display: flex !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="topbar-bg" aria-hidden="true"></div>
 
-  <header>
-    <div class="nav-container">
-      <a href="../" class="brand">
-        <img src="../assets/logo.png" alt="Pergamen Logo" class="brand-logo">
-        <span class="brand-name">Pergamen</span>
-        <span class="badge-version">v1.2.31</span>
+    <!-- Fixed Brand (Top-Left) -->
+    <a href="/" class="brand" aria-label="Pergamen – vissza a főoldalra">
+      <span class="brand__name">Pergamen</span>
+      <span class="brand__rainbow" aria-hidden="true">
+        <span class="brand__rainbow-strip" style="background-image:url('../assets/rainbow-tile.png')"></span>
+      </span>
+      <span class="dave" style="width:40px;height:40px">
+        <img src="../assets/logo.png" alt="Pergamen logó" width="40" height="40" draggable="false" />
+      </span>
+    </a>
+
+    <!-- Fixed Top Navigation (Top-Right) -->
+    <nav class="topnav" aria-label="Fő navigáció">
+      <a class="btn btn--secondary" href="/privacy">
+        <span data-lang="hu">Adatvédelem</span>
+        <span data-lang="en">Privacy</span>
       </a>
-      <div class="nav-actions">
-        <a href="../" class="btn btn-secondary">
-          <span data-lang="hu">← Főoldal</span>
-          <span data-lang="en">← Back Home</span>
+      <a class="btn btn--secondary" href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer">
+        <span data-lang="hu">Forráskód</span>
+        <span data-lang="en">Source Code</span>
+      </a>
+      <a class="btn btn--primary" href="/#letoltes">
+        <span data-lang="hu">Letöltés</span>
+        <span data-lang="en">Download</span>
+      </a>
+    </nav>
+
+    <!-- Back pill -->
+    <div class="help__back">
+      <a class="btn btn--secondary btn--md" href="/">
+        <span data-lang="hu">Vissza a főoldalra</span>
+        <span data-lang="en">Back to home</span>
+      </a>
+    </div>
+
+    <!-- Fixed Socials (Bottom-Left) -->
+    <ul class="socials" aria-label="Közösségi oldalak">
+      <li>
+        <a href="https://discord.gg/Nt692QF5ha" target="_blank" rel="noopener noreferrer" aria-label="Discord">
+          <span aria-hidden="true" class="mask-icon" style="width:16px;height:16px;background-color:currentColor;-webkit-mask-image:url(&quot;data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='16'%20height='16'%20viewBox='0%200%2016%2016'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='ic:baseline-discord'%3e%3cpath%20id='Vector'%20d='M12.8464%203.55335C11.9598%203.14002%2010.9998%202.84002%209.99975%202.66669C9.98217%202.66694%209.96539%202.67413%209.95309%202.68669C9.83309%202.90669%209.69309%203.19335%209.59975%203.41335C8.53908%203.25345%207.46043%203.25345%206.39975%203.41335C6.30642%203.18669%206.16642%202.90669%206.03975%202.68669C6.03309%202.67335%206.01309%202.66669%205.99309%202.66669C4.99309%202.84002%204.03975%203.14002%203.14642%203.55335C3.13975%203.55335%203.13309%203.56002%203.12642%203.56669C1.31309%206.28002%200.813086%208.92002%201.05975%2011.5334C1.05975%2011.5467%201.06642%2011.56%201.07975%2011.5667C2.27975%2012.4467%203.43309%2012.98%204.57309%2013.3334C4.59309%2013.34%204.61309%2013.3334%204.61975%2013.32C4.88642%2012.9534%205.12642%2012.5667%205.33309%2012.16C5.34642%2012.1334%205.33309%2012.1067%205.30642%2012.1C4.92642%2011.9534%204.56642%2011.78%204.21309%2011.58C4.18642%2011.5667%204.18642%2011.5267%204.20642%2011.5067C4.27975%2011.4534%204.35309%2011.3934%204.42642%2011.34C4.43975%2011.3267%204.45975%2011.3267%204.47309%2011.3334C6.76642%2012.38%209.23975%2012.38%2011.5064%2011.3334C11.5198%2011.3267%2011.5398%2011.3267%2011.5531%2011.34C11.6264%2011.4%2011.6998%2011.4534%2011.7731%2011.5134C11.7998%2011.5334%2011.7998%2011.5734%2011.7664%2011.5867C11.4198%2011.7934%2011.0531%2011.96%2010.6731%2012.1067C10.6464%2012.1134%2010.6398%2012.1467%2010.6464%2012.1667C10.8598%2012.5734%2011.0998%2012.96%2011.3598%2013.3267C11.3798%2013.3334%2011.3998%2013.34%2011.4198%2013.3334C12.5664%2012.98%2013.7198%2012.4467%2014.9198%2011.5667C14.9331%2011.56%2014.9398%2011.5467%2014.9398%2011.5334C15.2331%208.51335%2014.4531%205.89335%2012.8731%203.56669C12.8664%203.56002%2012.8598%203.55335%2012.8464%203.55335ZM5.67975%209.94002C4.99309%209.94002%204.41975%209.30669%204.41975%208.52669C4.41975%207.74669%204.97975%207.11335%205.67975%207.11335C6.38642%207.11335%206.94642%207.75335%206.93975%208.52669C6.93975%209.30669%206.37975%209.94002%205.67975%209.94002ZM10.3264%209.94002C9.63975%209.94002%209.06642%209.30669%209.06642%208.52669C9.06642%207.74669%209.62642%207.11335%2010.3264%207.11335C11.0331%207.11335%2011.5931%207.75335%2011.5864%208.52669C11.5864%209.30669%2011.0331%209.94002%2010.3264%209.94002Z'%20fill='%23EAF7CC'%20fill-opacity='0.5'/%3e%3c/g%3e%3c/svg%3e&quot;);mask-image:url(&quot;data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='16'%20height='16'%20viewBox='0%200%2016%2016'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='ic:baseline-discord'%3e%3cpath%20id='Vector'%20d='M12.8464%203.55335C11.9598%203.14002%2010.9998%202.84002%209.99975%202.66669C9.98217%202.66694%209.96539%202.67413%209.95309%202.68669C9.83309%202.90669%209.69309%203.19335%209.59975%203.41335C8.53908%203.25345%207.46043%203.25345%206.39975%203.41335C6.30642%203.18669%206.16642%202.90669%206.03975%202.68669C6.03309%202.67335%206.01309%202.66669%205.99309%202.66669C4.99309%202.84002%204.03975%203.14002%203.14642%203.55335C3.13975%203.55335%203.13309%203.56002%203.12642%203.56669C1.31309%206.28002%200.813086%208.92002%201.05975%2011.5334C1.05975%2011.5467%201.06642%2011.56%201.07975%2011.5667C2.27975%2012.4467%203.43309%2012.98%204.57309%2013.3334C4.59309%2013.34%204.61309%2013.3334%204.61975%2013.32C4.88642%2012.9534%205.12642%2012.5667%205.33309%2012.16C5.34642%2012.1334%205.33309%2012.1067%205.30642%2012.1C4.92642%2011.9534%204.56642%2011.78%204.21309%2011.58C4.18642%2011.5667%204.18642%2011.5267%204.20642%2011.5067C4.27975%2011.4534%204.35309%2011.3934%204.42642%2011.34C4.43975%2011.3267%204.45975%2011.3267%204.47309%2011.3334C6.76642%2012.38%209.23975%2012.38%2011.5064%2011.3334C11.5198%2011.3267%2011.5398%2011.3267%2011.5531%2011.34C11.6264%2011.4%2011.6998%2011.4534%2011.7731%2011.5134C11.7998%2011.5334%2011.7998%2011.5734%2011.7664%2011.5867C11.4198%2011.7934%2011.0531%2011.96%2010.6731%2012.1067C10.6464%2012.1134%2010.6398%2012.1467%2010.6464%2012.1667C10.8598%2012.5734%2011.0998%2012.96%2011.3598%2013.3267C11.3798%2013.3334%2011.3998%2013.34%2011.4198%2013.3334C12.5664%2012.98%2013.7198%2012.4467%2014.9198%2011.5667C14.9331%2011.56%2014.9398%2011.5467%2014.9398%2011.5334C15.2331%208.51335%2014.4531%205.89335%2012.8731%203.56669C12.8664%203.56002%2012.8598%203.55335%2012.8464%203.55335ZM5.67975%209.94002C4.99309%209.94002%204.41975%209.30669%204.41975%208.52669C4.41975%207.74669%204.97975%207.11335%205.67975%207.11335C6.38642%207.11335%206.94642%207.75335%206.93975%208.52669C6.93975%209.30669%206.37975%209.94002%205.67975%209.94002ZM10.3264%209.94002C9.63975%209.94002%209.06642%209.30669%209.06642%208.52669C9.06642%207.74669%209.62642%207.11335%2010.3264%207.11335C11.0331%207.11335%2011.5931%207.75335%2011.5864%208.52669C11.5864%209.30669%2011.0331%209.94002%2010.3264%209.94002Z'%20fill='%23EAF7CC'%20fill-opacity='0.5'/%3e%3c/g%3e%3c/svg%3e&quot;);"></span>
         </a>
-        <a href="https://discord.gg/Nt692QF5ha" target="_blank" rel="noopener noreferrer" class="btn btn-discord">
-          <span>Discord</span>
+      </li>
+      <li>
+        <a href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <span aria-hidden="true" class="mask-icon" style="width:16px;height:16px;background-color:currentColor;-webkit-mask-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z'/%3E%3C/svg%3E&quot;);mask-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Cpath d='M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z'/%3E%3C/svg%3E&quot;);"></span>
         </a>
-      </div>
-    </div>
-  </header>
+      </li>
+    </ul>
 
-  <main class="guide-wrap">
-    <div class="guide-hero">
-      <div class="lang-toggle">
-        <button class="lang-btn active" onclick="setLang('hu')" id="btn-hu">🇭🇺 Magyar</button>
-        <button class="lang-btn" onclick="setLang('en')" id="btn-en">🇬🇧 English</button>
-      </div>
+    <!-- Fixed Dark/Light Mode Switch (Bottom-Right) -->
+    <button type="button" class="mode-switch" id="mode-switch" aria-label="Témaváltás">
+      <span class="only-dark" style="display:inline-flex"><span aria-hidden="true" class="mask-icon" style="width:20px;height:20px;background-color:currentColor;-webkit-mask-image:url(&quot;data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='20'%20height='20'%20viewBox='0%200%2020%2020'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='majesticons:moon'%3e%3cpath%20id='Vector'%20d='M8.33751%201.86816C8.57346%202.07106%208.6767%202.38853%208.60522%202.6914C8.10998%204.78997%207.93085%207.44915%208.98337%209.30343C9.48921%2010.1946%2010.2964%2010.9323%2011.5867%2011.3487C12.9001%2011.7725%2014.7551%2011.8751%2017.3457%2011.3869C17.6448%2011.3305%2017.9509%2011.4417%2018.144%2011.677C18.3372%2011.9122%2018.3867%2012.2341%2018.2732%2012.5165C17.015%2015.6477%2014.2213%2018.3333%2010.4417%2018.3333C8.11439%2018.3333%205.88244%2017.4088%204.2368%2015.7632C2.59117%2014.1176%201.66667%2011.8856%201.66667%209.55833C1.66667%205.77874%204.35226%202.98496%207.48346%201.72676C7.77221%201.61073%208.10156%201.66526%208.33751%201.86816Z'%20fill-rule='evenodd'%20clip-rule='evenodd'%20fill='%23EAF7CC'%20fill-opacity='0.5'/%3e%3c/g%3e%3c/svg%3e&quot;);mask-image:url(&quot;data:image/svg+xml,%3csvg%20preserveAspectRatio='none'%20overflow='visible'%20style='display:%20block;'%20width='20'%20height='20'%20viewBox='0%200%2020%2020'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cg%20id='majesticons:moon'%3e%3cpath%20id='Vector'%20d='M8.33751%201.86816C8.57346%202.07106%208.6767%202.38853%208.60522%202.6914C8.10998%204.78997%207.93085%207.44915%208.98337%209.30343C9.48921%2010.1946%2010.2964%2010.9323%2011.5867%2011.3487C12.9001%2011.7725%2014.7551%2011.8751%2017.3457%2011.3869C17.6448%2011.3305%2017.9509%2011.4417%2018.144%2011.677C18.3372%2011.9122%2018.3867%2012.2341%2018.2732%2012.5165C17.015%2015.6477%2014.2213%2018.3333%2010.4417%2018.3333C8.11439%2018.3333%205.88244%2017.4088%204.2368%2015.7632C2.59117%2014.1176%201.66667%2011.8856%201.66667%209.55833C1.66667%205.77874%204.35226%202.98496%207.48346%201.72676C7.77221%201.61073%208.10156%201.66526%208.33751%201.86816Z'%20fill-rule='evenodd'%20clip-rule='evenodd'%20fill='%23EAF7CC'%20fill-opacity='0.5'/%3e%3c/g%3e%3c/svg%3e&quot;);"></span></span>
+      <span class="only-light" style="display:inline-flex"><span aria-hidden="true" class="mask-icon" style="width:16.6667px;height:16.6667px;background-color:currentColor;-webkit-mask-image:url(&quot;../assets/sun.svg&quot;);mask-image:url(&quot;../assets/sun.svg&quot;);"></span></span>
+    </button>
 
-      <h1 class="hero-title" style="font-size:clamp(1.9rem,4vw,2.75rem);margin-bottom:0.8rem;">
-        <span data-lang="hu">ADB Manuális <span class="highlight">Háttérszolgáltatás</span></span>
-        <span data-lang="en">Manual ADB <span class="highlight">Background Service</span></span>
-      </h1>
-      <p class="hero-subtitle" style="max-width:680px;margin:0 auto;">
-        <span data-lang="hu">Indítsd el a Pergamen háttérszolgáltatását egyetlen paranccsal számítógépről (Shizuku nélkül). Elindítás után a kábel lehúzható — a szolgáltatás a telefon újraindításáig magától életben marad!</span>
-        <span data-lang="en">Start Pergamen's background auto-update service with a single command from your computer (no Shizuku needed). Once started, unplug your phone — it keeps itself alive until your phone restarts!</span>
-      </p>
-    </div>
-
-    <!-- STEP 1: Developer Options & USB Debugging -->
-    <div class="step-card">
-      <div class="step-header">
-        <span class="step-num">1</span>
-        <h2 class="step-title">
-          <span data-lang="hu">Fejlesztői beállítások és USB-hibakeresés bekapcsolása</span>
-          <span data-lang="en">Enable Developer Options & USB Debugging</span>
-        </h2>
-      </div>
-      <div class="step-body" data-lang="hu">
-        <ol>
-          <li>Nyisd meg a telefonodon a <strong>Beállítások → A telefonról</strong> menüt.</li>
-          <li>Koppints gyorsan <strong>7-szer a Build-számra</strong> (Xiaomi / HyperOS esetén az <strong>OS verzióra</strong>), amíg meg nem jelenik a <em>„Mostantól fejlesztő vagy!”</em> üzenet.</li>
-          <li>Lépj vissza a <strong>Beállítások → Rendszer (vagy További beállítások) → Fejlesztői beállítások</strong> menübe.</li>
-          <li>Kapcsold be az <strong>USB-hibakeresés</strong> (USB debugging) kapcsolót.</li>
-        </ol>
-        <div class="tip-banner">
-          💡 <strong>Xiaomi / Redmi / POCO (HyperOS & MIUI) tipp:</strong> A Fejlesztői beállításokban kapcsold be az <strong>„USB-hibakeresés (Biztonsági beállítások)”</strong> valamint az <strong>„Alkalmazások telepítése USB-n”</strong> opciót is!
+    <main class="help help--article">
+      <header class="help__header help__header--article">
+        <div class="privacy__lang" role="group" aria-label="Nyelv / Language">
+          <button type="button" class="btn btn--primary" id="btn-hu"><span>Magyar</span></button>
+          <button type="button" class="btn btn--secondary" id="btn-en"><span>English</span></button>
         </div>
-      </div>
-      <div class="step-body" data-lang="en">
-        <ol>
-          <li>On your Android phone, open <strong>Settings → About Phone</strong>.</li>
-          <li>Tap <strong>Build Number</strong> rapidly <strong>7 times</strong> (on Xiaomi / HyperOS tap <strong>OS Version</strong>) until you see <em>"You are now a developer!"</em>.</li>
-          <li>Go to <strong>Settings → System (or Additional Settings) → Developer Options</strong>.</li>
-          <li>Turn ON <strong>USB Debugging</strong>.</li>
-        </ol>
-        <div class="tip-banner">
-          💡 <strong>Xiaomi / Redmi / POCO (HyperOS & MIUI) note:</strong> Also turn ON <strong>"USB debugging (Security settings)"</strong> and <strong>"Install via USB"</strong> inside Developer Options!
-        </div>
-      </div>
-    </div>
+        <h1 class="help__title">
+          <span data-lang="hu">ADB Útmutató</span>
+          <span data-lang="en">ADB Setup Guide</span>
+        </h1>
+        <p class="help__lead">
+          <span data-lang="hu">Indítsd el a Pergamen háttérszolgáltatását egyetlen paranccsal számítógépről (Shizuku nélkül). Elindítás után a kábel lehúzható — a szolgáltatás a telefon újraindításáig életben marad.</span>
+          <span data-lang="en">Start Pergamen's background auto-update service with a single command from your computer (no Shizuku needed). Once started, unplug your phone — it stays alive until reboot.</span>
+        </p>
+      </header>
 
-    <!-- STEP 2: Install ADB on Windows / macOS / Linux -->
-    <div class="step-card">
-      <div class="step-header">
-        <span class="step-num">2</span>
-        <h2 class="step-title">
-          <span data-lang="hu">ADB letöltése és telepítése számítógépre</span>
-          <span data-lang="en">Download & Install ADB on Your Computer</span>
-        </h2>
-      </div>
-
-      <div class="os-tabs">
-        <button class="os-tab active" onclick="setOs('win', this)">🪟 Windows</button>
-        <button class="os-tab" onclick="setOs('mac', this)">🍎 macOS</button>
-        <button class="os-tab" onclick="setOs('linux', this)">🐧 Linux</button>
-      </div>
-
-      <!-- WINDOWS -->
-      <div class="os-pane active" id="os-win">
-        <div class="step-body" data-lang="hu">
-          <p><strong>A) Gyors telepítés Winget paranccsal (Windows 10 / 11 PowerShell):</strong></p>
-          <div class="code-box">
-            <code>winget install Google.PlatformTools</code>
-            <button class="copy-btn" onclick="copyText('winget install Google.PlatformTools', this)">Másolás</button>
+      <!-- HUNGARIAN STEPS -->
+      <div class="adb-steps" data-lang="hu" lang="hu">
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">1</span>
+            <h2>Fejlesztői beállítások és USB-hibakeresés</h2>
           </div>
-          <p style="margin-top:0.8rem;">Telepítés után zárd be és nyisd meg újra a PowerShell vagy Parancssor (CMD) ablakot.</p>
-          <p style="margin-top:0.8rem;"><strong>B) Manuális ZIP letöltés:</strong> Töltsd le a hivatalos Google <a href="https://dl.google.com/android/repository/platform-tools-latest-windows.zip" target="_blank" style="color:var(--primary-light);font-weight:700;">SDK Platform-Tools (Windows ZIP)</a> csomagot, csomagold ki, majd a kicsomagolt <code>platform-tools</code> mappában a címsorba írd be: <code>cmd</code> és nyomj Entert!</p>
-        </div>
-        <div class="step-body" data-lang="en">
-          <p><strong>A) One-command install via Winget (Windows 10 / 11 PowerShell):</strong></p>
-          <div class="code-box">
-            <code>winget install Google.PlatformTools</code>
-            <button class="copy-btn" onclick="copyText('winget install Google.PlatformTools', this)">Copy</button>
+          <ol>
+            <li>Nyisd meg a telefonodon a <strong>Beállítások → A telefonról</strong> menüt.</li>
+            <li>Koppints gyorsan <strong>7-szer a Build-számra</strong> (Xiaomi / HyperOS esetén az <strong>OS verzióra</strong>), amíg meg nem jelenik a <em>„Mostantól fejlesztő vagy!”</em> üzenet.</li>
+            <li>Lépj a <strong>Beállítások → Rendszer (vagy További beállítások) → Fejlesztői beállítások</strong> menübe.</li>
+            <li>Kapcsold be az <strong>USB-hibakeresés</strong> (USB debugging) kapcsolót.</li>
+          </ol>
+          <div class="adb-tip">
+            <strong>Xiaomi / Redmi / POCO (HyperOS &amp; MIUI) tipp:</strong> A Fejlesztői beállításokban kapcsold be az <strong>„USB-hibakeresés (Biztonsági beállítások)”</strong> valamint az <strong>„Alkalmazások telepítése USB-n”</strong> opciót is!
           </div>
-          <p style="margin-top:0.8rem;">After installing, close and reopen PowerShell or Command Prompt.</p>
-          <p style="margin-top:0.8rem;"><strong>B) Manual ZIP download:</strong> Download Google's official <a href="https://dl.google.com/android/repository/platform-tools-latest-windows.zip" target="_blank" style="color:var(--primary-light);font-weight:700;">SDK Platform-Tools (Windows ZIP)</a>, extract it, type <code>cmd</code> into the folder's address bar, and press Enter.</p>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">2</span>
+            <h2>ADB telepítése a számítógépedre</h2>
+          </div>
+
+          <div class="adb-os-tabs" role="tablist">
+            <button type="button" class="btn btn--primary js-os-btn" data-os="win"><span>Windows</span></button>
+            <button type="button" class="btn btn--secondary js-os-btn" data-os="mac"><span>macOS</span></button>
+            <button type="button" class="btn btn--secondary js-os-btn" data-os="linux"><span>Linux</span></button>
+          </div>
+
+          <div class="adb-os-pane is-active" data-os-pane="win">
+            <p><strong>A) Gyors telepítés Winget paranccsal (Windows 10 / 11 PowerShell):</strong></p>
+            <div class="adb-code">
+              <code>winget install Google.PlatformTools</code>
+              <button type="button" class="btn btn--secondary" data-copy="winget install Google.PlatformTools"><span>Másolás</span></button>
+            </div>
+            <p>Telepítés után zárd be és nyisd meg újra a PowerShell vagy Parancssor (CMD) ablakot.</p>
+            <p><strong>B) Manuális ZIP letöltés:</strong> Töltsd le a hivatalos Google <a class="link" href="https://dl.google.com/android/repository/platform-tools-latest-windows.zip" target="_blank" rel="noopener noreferrer">SDK Platform-Tools (Windows ZIP)</a> csomagot, csomagold ki, majd a kicsomagolt <code>platform-tools</code> mappában a címsorba írd be: <code>cmd</code> és nyomj Entert.</p>
+          </div>
+
+          <div class="adb-os-pane" data-os-pane="mac">
+            <p><strong>A) Telepítés Homebrew segítségével (Terminal):</strong></p>
+            <div class="adb-code">
+              <code>brew install android-platform-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="brew install android-platform-tools"><span>Másolás</span></button>
+            </div>
+            <p><strong>B) Hivatalos ZIP:</strong> Töltsd le a <a class="link" href="https://dl.google.com/android/repository/platform-tools-latest-darwin.zip" target="_blank" rel="noopener noreferrer">macOS Platform-Tools ZIP</a> fájlt, csomagold ki, nyisd meg a Terminalt a mappában és használd a <code>./adb</code> előtagot.</p>
+          </div>
+
+          <div class="adb-os-pane" data-os-pane="linux">
+            <p>Telepítsd az <code>adb</code> csomagot közvetlenül a disztribúciód csomagkezelőjével:</p>
+            <p><strong>Ubuntu / Debian / Linux Mint:</strong></p>
+            <div class="adb-code">
+              <code>sudo apt update &amp;&amp; sudo apt install -y adb</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo apt update && sudo apt install -y adb"><span>Másolás</span></button>
+            </div>
+            <p><strong>Arch Linux / Manjaro / CachyOS:</strong></p>
+            <div class="adb-code">
+              <code>sudo pacman -S android-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo pacman -S android-tools"><span>Másolás</span></button>
+            </div>
+            <p><strong>Fedora:</strong></p>
+            <div class="adb-code">
+              <code>sudo dnf install android-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo dnf install android-tools"><span>Másolás</span></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">3</span>
+            <h2>Telefon csatlakoztatása és engedélyezése</h2>
+          </div>
+          <ol>
+            <li>Csatlakoztasd a telefonodat adatátvitelre alkalmas USB-kábellel a számítógéphez.</li>
+            <li>Futtasd az alábbi parancsot a kapcsolat ellenőrzéséhez:</li>
+          </ol>
+          <div class="adb-code">
+            <code>adb devices</code>
+            <button type="button" class="btn btn--secondary" data-copy="adb devices"><span>Másolás</span></button>
+          </div>
+          <p>A telefonod kijelzőjén felugrik az <strong>„Engedélyezi az USB-hibakeresést?”</strong> ablak — pipáld be a <em>„Mindig engedélyezze erről a számítógépről”</em> opciót, majd nyomj az <strong>Engedélyezés</strong> gombra.</p>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">4</span>
+            <h2>Pergamen háttérszolgáltatás elindítása</h2>
+          </div>
+          <p>Másold ki és futtasd ezt az egyetlen parancsot a számítógépeden:</p>
+          <div class="adb-code">
+            <code id="daemon-cmd-hu">adb shell "sh -c 'while true; do P=\$(pm path app.pergamen.students | head -n 1 | cut -d: -f2); [ -z \"\$P\" ] &amp;&amp; exit 0; CLASSPATH=\$P app_process /system/bin --nice-name=pergamen_bg_service app.pergamen.students.shizuku.PergamenAdbDaemon; sleep 3; done &gt;/dev/null 2&gt;&amp;1 &amp;'"</code>
+            <button type="button" class="btn btn--primary" data-copy-el="daemon-cmd-hu"><span>Másolás</span></button>
+          </div>
+          <div class="adb-tip">
+            <strong>Kész is vagy!</strong> Nyugodtan lehúzhatod az USB-kábelt. Nyisd meg a Pergamen <strong>Beállítások → Egyéb → Manuális ADB</strong> menüjét, és nyomj a frissítés ikonra: látni fogod a <strong>„A háttérszolgáltatás fut (UID 2000)”</strong> állapotot. A szolgáltatás az alkalmazás-frissítéseket is túléli, és a telefon újraindításáig aktív marad.
+          </div>
+        </article>
+      </div>
+
+      <!-- ENGLISH STEPS -->
+      <div class="adb-steps" data-lang="en" lang="en">
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">1</span>
+            <h2>Enable Developer Options &amp; USB Debugging</h2>
+          </div>
+          <ol>
+            <li>On your Android phone, open <strong>Settings → About Phone</strong>.</li>
+            <li>Tap <strong>Build Number</strong> rapidly <strong>7 times</strong> (on Xiaomi / HyperOS tap <strong>OS Version</strong>) until you see <em>"You are now a developer!"</em>.</li>
+            <li>Go to <strong>Settings → System (or Additional Settings) → Developer Options</strong>.</li>
+            <li>Turn ON <strong>USB Debugging</strong>.</li>
+          </ol>
+          <div class="adb-tip">
+            <strong>Xiaomi / Redmi / POCO (HyperOS &amp; MIUI) note:</strong> Also enable <strong>"USB debugging (Security settings)"</strong> and <strong>"Install via USB"</strong> inside Developer Options!
+          </div>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">2</span>
+            <h2>Install ADB on Your Computer</h2>
+          </div>
+
+          <div class="adb-os-tabs" role="tablist">
+            <button type="button" class="btn btn--primary js-os-btn" data-os="win"><span>Windows</span></button>
+            <button type="button" class="btn btn--secondary js-os-btn" data-os="mac"><span>macOS</span></button>
+            <button type="button" class="btn btn--secondary js-os-btn" data-os="linux"><span>Linux</span></button>
+          </div>
+
+          <div class="adb-os-pane is-active" data-os-pane="win">
+            <p><strong>A) One-command install via Winget (Windows 10 / 11 PowerShell):</strong></p>
+            <div class="adb-code">
+              <code>winget install Google.PlatformTools</code>
+              <button type="button" class="btn btn--secondary" data-copy="winget install Google.PlatformTools"><span>Copy</span></button>
+            </div>
+            <p>After installing, close and reopen PowerShell or Command Prompt.</p>
+            <p><strong>B) Manual ZIP download:</strong> Download Google's official <a class="link" href="https://dl.google.com/android/repository/platform-tools-latest-windows.zip" target="_blank" rel="noopener noreferrer">SDK Platform-Tools (Windows ZIP)</a>, extract it, type <code>cmd</code> into the folder's address bar, and press Enter.</p>
+          </div>
+
+          <div class="adb-os-pane" data-os-pane="mac">
+            <p><strong>A) Install with Homebrew (Terminal):</strong></p>
+            <div class="adb-code">
+              <code>brew install android-platform-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="brew install android-platform-tools"><span>Copy</span></button>
+            </div>
+            <p><strong>B) Official ZIP:</strong> Download <a class="link" href="https://dl.google.com/android/repository/platform-tools-latest-darwin.zip" target="_blank" rel="noopener noreferrer">macOS Platform-Tools ZIP</a>, unzip it, open Terminal inside that folder, and prefix commands with <code>./adb</code>.</p>
+          </div>
+
+          <div class="adb-os-pane" data-os-pane="linux">
+            <p>Install <code>adb</code> directly from your distribution's package manager:</p>
+            <p><strong>Ubuntu / Debian / Linux Mint:</strong></p>
+            <div class="adb-code">
+              <code>sudo apt update &amp;&amp; sudo apt install -y adb</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo apt update && sudo apt install -y adb"><span>Copy</span></button>
+            </div>
+            <p><strong>Arch Linux / Manjaro / CachyOS:</strong></p>
+            <div class="adb-code">
+              <code>sudo pacman -S android-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo pacman -S android-tools"><span>Copy</span></button>
+            </div>
+            <p><strong>Fedora:</strong></p>
+            <div class="adb-code">
+              <code>sudo dnf install android-tools</code>
+              <button type="button" class="btn btn--secondary" data-copy="sudo dnf install android-tools"><span>Copy</span></button>
+            </div>
+          </div>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">3</span>
+            <h2>Connect Your Phone &amp; Authorize ADB</h2>
+          </div>
+          <ol>
+            <li>Plug your phone into your computer using a data-capable USB cable.</li>
+            <li>Run the command below to verify the connection:</li>
+          </ol>
+          <div class="adb-code">
+            <code>adb devices</code>
+            <button type="button" class="btn btn--secondary" data-copy="adb devices"><span>Copy</span></button>
+          </div>
+          <p>A prompt saying <strong>"Allow USB debugging?"</strong> will appear on your phone — check <em>"Always allow from this computer"</em> and tap <strong>Allow</strong>.</p>
+        </article>
+
+        <article class="card help__body prose">
+          <div class="adb-step-head">
+            <span class="chip__avatar">4</span>
+            <h2>Start the Pergamen Background Service</h2>
+          </div>
+          <p>Copy and run this single command on your computer:</p>
+          <div class="adb-code">
+            <code id="daemon-cmd-en">adb shell "sh -c 'while true; do P=\$(pm path app.pergamen.students | head -n 1 | cut -d: -f2); [ -z \"\$P\" ] &amp;&amp; exit 0; CLASSPATH=\$P app_process /system/bin --nice-name=pergamen_bg_service app.pergamen.students.shizuku.PergamenAdbDaemon; sleep 3; done &gt;/dev/null 2&gt;&amp;1 &amp;'"</code>
+            <button type="button" class="btn btn--primary" data-copy-el="daemon-cmd-en"><span>Copy</span></button>
+          </div>
+          <div class="adb-tip">
+            <strong>All done!</strong> You can unplug the USB cable immediately. Open Pergamen <strong>Settings → Other → Manual ADB</strong> and tap the refresh icon — you'll see <strong>"Background service is running (UID 2000)"</strong>. The service survives app self-updates and stays active until your phone restarts.
+          </div>
+        </article>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <div class="footer__about">
+        <span class="dave" style="width:80px;height:80px">
+          <img src="../assets/logo.png" alt="Pergamen logó" width="80" height="80" draggable="false" />
+        </span>
+        <p class="footer__tagline">
+          A Pergamen diákok által fejlesztett, és diákoknak készül.<br />
+          Nem áll hivatalos kapcsolatban az e-KRÉTA Informatikai Zrt.-vel.
+        </p>
+        <div class="footer__credits">
+          <p>Fejlesztette: <a href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer" class="link">materadetzky</a></p>
+          <p>Copyright © 2025–2026 Pergamen, All Rights Reserved</p>
         </div>
       </div>
 
-      <!-- MACOS -->
-      <div class="os-pane" id="os-mac">
-        <div class="step-body" data-lang="hu">
-          <p><strong>A) Telepítés Homebrew segítségével (Terminal):</strong></p>
-          <div class="code-box">
-            <code>brew install android-platform-tools</code>
-            <button class="copy-btn" onclick="copyText('brew install android-platform-tools', this)">Másolás</button>
-          </div>
-          <p style="margin-top:0.8rem;"><strong>B) Hivatalos ZIP:</strong> Töltsd le a <a href="https://dl.google.com/android/repository/platform-tools-latest-darwin.zip" target="_blank" style="color:var(--primary-light);font-weight:700;">macOS Platform-Tools ZIP</a> fájlt, csomagold ki, nyisd meg a Terminalt a mappában és használd a <code>./adb</code> parancsot.</p>
+      <nav class="footer__links" aria-label="Lábléc">
+        <div class="footer__row">
+          <span class="footer__label">KÖZÖSSÉG</span>
+          <a href="https://discord.gg/Nt692QF5ha" target="_blank" rel="noopener noreferrer">Discord</a>
+          <a href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer">Forráskód</a>
         </div>
-        <div class="step-body" data-lang="en">
-          <p><strong>A) Install with Homebrew (Terminal):</strong></p>
-          <div class="code-box">
-            <code>brew install android-platform-tools</code>
-            <button class="copy-btn" onclick="copyText('brew install android-platform-tools', this)">Copy</button>
-          </div>
-          <p style="margin-top:0.8rem;"><strong>B) Official ZIP:</strong> Download <a href="https://dl.google.com/android/repository/platform-tools-latest-darwin.zip" target="_blank" style="color:var(--primary-light);font-weight:700;">macOS Platform-Tools ZIP</a>, unzip it, open Terminal inside that folder, and prefix commands with <code>./adb</code>.</p>
+        <div class="footer__row">
+          <span class="footer__label">LETÖLTÉS</span>
+          <a href="https://github.com/materadetzky/pergamen/releases" target="_blank" rel="noopener noreferrer">Összes build</a>
+          <a href="https://github.com/materadetzky/pergamen/releases/latest/download/Pergamen-1.2.32.apk" target="_blank" rel="noopener noreferrer">Android APK</a>
+          <a href="https://github.com/materadetzky/pergamen/releases/latest/download/Pergamen-1.2.32.ipa" target="_blank" rel="noopener noreferrer">iOS IPA</a>
         </div>
-      </div>
+        <div class="footer__row">
+          <span class="footer__label">HASZNOS</span>
+          <a href="/manual-start">ADB Útmutató</a>
+          <a href="/privacy">Adatvédelem</a>
+        </div>
+      </nav>
+    </footer>
 
-      <!-- LINUX -->
-      <div class="os-pane" id="os-linux">
-        <div class="step-body" data-lang="hu">
-          <p>Telepítsd az <code>adb</code> csomagot a disztribúciód csomagkezelőjével:</p>
-          <p style="margin-top:0.6rem;"><strong>Ubuntu / Debian / Linux Mint:</strong></p>
-          <div class="code-box">
-            <code>sudo apt update && sudo apt install -y adb</code>
-            <button class="copy-btn" onclick="copyText('sudo apt update && sudo apt install -y adb', this)">Másolás</button>
-          </div>
-          <p><strong>Arch Linux / Manjaro / CachyOS:</strong></p>
-          <div class="code-box">
-            <code>sudo pacman -S android-tools</code>
-            <button class="copy-btn" onclick="copyText('sudo pacman -S android-tools', this)">Másolás</button>
-          </div>
-          <p><strong>Fedora:</strong></p>
-          <div class="code-box">
-            <code>sudo dnf install android-tools</code>
-            <button class="copy-btn" onclick="copyText('sudo dnf install android-tools', this)">Másolás</button>
-          </div>
-        </div>
-        <div class="step-body" data-lang="en">
-          <p>Install <code>adb</code> directly from your distribution's package manager:</p>
-          <p style="margin-top:0.6rem;"><strong>Ubuntu / Debian / Linux Mint:</strong></p>
-          <div class="code-box">
-            <code>sudo apt update && sudo apt install -y adb</code>
-            <button class="copy-btn" onclick="copyText('sudo apt update && sudo apt install -y adb', this)">Copy</button>
-          </div>
-          <p><strong>Arch Linux / Manjaro / CachyOS:</strong></p>
-          <div class="code-box">
-            <code>sudo pacman -S android-tools</code>
-            <button class="copy-btn" onclick="copyText('sudo pacman -S android-tools', this)">Copy</button>
-          </div>
-          <p><strong>Fedora:</strong></p>
-          <div class="code-box">
-            <code>sudo dnf install android-tools</code>
-            <button class="copy-btn" onclick="copyText('sudo dnf install android-tools', this)">Copy</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <script>
+      (function () {
+        const modeSwitch = document.getElementById('mode-switch');
+        if (modeSwitch) {
+          modeSwitch.addEventListener('click', function () {
+            const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+            const next = cur === 'light' ? 'dark' : 'light';
+            document.documentElement.dataset.theme = next;
+            try { localStorage.setItem('theme', next); } catch {}
+          });
+        }
 
-    <!-- STEP 3: Connect Phone & Verify -->
-    <div class="step-card">
-      <div class="step-header">
-        <span class="step-num">3</span>
-        <h2 class="step-title">
-          <span data-lang="hu">Telefon csatlakoztatása és engedélyezése</span>
-          <span data-lang="en">Connect Your Phone & Authorize ADB</span>
-        </h2>
-      </div>
-      <div class="step-body" data-lang="hu">
-        <ol>
-          <li>Csatlakoztasd a telefonodat adatátvitelre alkalmas USB-kábellel a számítógéphez.</li>
-          <li>Futtasd az alábbi parancsot a kapcsolat ellenőrzéséhez:</li>
-        </ol>
-        <div class="code-box">
-          <code>adb devices</code>
-          <button class="copy-btn" onclick="copyText('adb devices', this)">Másolás</button>
-        </div>
-        <p>A telefonod kijelzőjén felugrik az <strong>„Engedélyezi az USB-hibakeresést?”</strong> ablak — pipáld be a <em>„Mindig engedélyezze erről a számítógépről”</em> opciót, majd nyomj az <strong>Engedélyezés</strong> gombra!</p>
-      </div>
-      <div class="step-body" data-lang="en">
-        <ol>
-          <li>Plug your phone into your computer using a data-capable USB cable.</li>
-          <li>Run the command below to check the connection:</li>
-        </ol>
-        <div class="code-box">
-          <code>adb devices</code>
-          <button class="copy-btn" onclick="copyText('adb devices', this)">Copy</button>
-        </div>
-        <p>A popup saying <strong>"Allow USB debugging?"</strong> will appear on your phone — check <em>"Always allow from this computer"</em> and tap <strong>Allow</strong>!</p>
-      </div>
-    </div>
+        const btnHu = document.getElementById('btn-hu');
+        const btnEn = document.getElementById('btn-en');
+        function setLang(lang) {
+          const isEn = lang === 'en';
+          document.body.classList.toggle('is-en', isEn);
+          btnHu.className = 'btn ' + (!isEn ? 'btn--primary' : 'btn--secondary');
+          btnEn.className = 'btn ' + (isEn ? 'btn--primary' : 'btn--secondary');
+        }
+        btnHu.addEventListener('click', function () { setLang('hu'); });
+        btnEn.addEventListener('click', function () { setLang('en'); });
+        if (navigator.language && !navigator.language.toLowerCase().startsWith('hu')) {
+          setLang('en');
+        }
 
-    <!-- STEP 4: Start the Background Service -->
-    <div class="step-card">
-      <div class="step-header">
-        <span class="step-num">4</span>
-        <h2 class="step-title">
-          <span data-lang="hu">Pergamen háttérszolgáltatás elindítása</span>
-          <span data-lang="en">Start the Pergamen Background Service</span>
-        </h2>
-      </div>
-      <div class="step-body" data-lang="hu">
-        <p>Másold ki és futtasd ezt az egyetlen parancsot a számítógépeden:</p>
-      </div>
-      <div class="step-body" data-lang="en">
-        <p>Copy and run this single command on your computer:</p>
-      </div>
+        document.querySelectorAll('.js-os-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const os = btn.getAttribute('data-os');
+            document.querySelectorAll('.js-os-btn').forEach(function (b) {
+              const active = b.getAttribute('data-os') === os;
+              b.className = 'btn js-os-btn ' + (active ? 'btn--primary' : 'btn--secondary');
+            });
+            document.querySelectorAll('[data-os-pane]').forEach(function (pane) {
+              pane.classList.toggle('is-active', pane.getAttribute('data-os-pane') === os);
+            });
+          });
+        });
 
-      <div class="code-box">
-        <code id="daemon-cmd">adb shell "sh -c 'while true; do P=\$(pm path app.pergamen.students | head -n 1 | cut -d: -f2); [ -z \"\$P\" ] && exit 0; CLASSPATH=\$P app_process /system/bin --nice-name=pergamen_bg_service app.pergamen.students.shizuku.PergamenAdbDaemon; sleep 3; done >/dev/null 2>&1 &'"</code>
-        <button class="copy-btn" onclick="copyDaemon(this)">Másolás / Copy</button>
-      </div>
+        function flashCopied(btn) {
+          const span = btn.querySelector('span') || btn;
+          const prev = span.textContent;
+          span.textContent = '✓';
+          setTimeout(function () { span.textContent = prev; }, 1600);
+        }
 
-      <div class="step-body" data-lang="hu">
-        <div class="tip-banner">
-          ✅ <strong>Kész is vagy!</strong> Nyugodtan lehúzhatod az USB-kábelt. Nyisd meg a Pergamen <strong>Beállítások → Egyéb → Manuális ADB</strong> menüjét, és nyomj a frissítés ikonra: látni fogod a zöld <strong>„A háttérszolgáltatás fut (UID 2000)”</strong> jelzést. A szolgáltatás még önfrissítés után is automatikusan újraindul, és a telefon kikapcsolásáig / újraindításáig aktív marad!
-        </div>
-      </div>
-      <div class="step-body" data-lang="en">
-        <div class="tip-banner">
-          ✅ <strong>All done!</strong> You can unplug the USB cable immediately. Open Pergamen <strong>Settings → Other → Manual ADB</strong> and tap the refresh icon — you'll see the green <strong>"Background service is running (UID 2000)"</strong> status. The service automatically survives app updates and keeps itself alive until your phone restarts!
-        </div>
-      </div>
-    </div>
-  </main>
+        document.querySelectorAll('[data-copy]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const txt = btn.getAttribute('data-copy');
+            if (txt && navigator.clipboard) {
+              navigator.clipboard.writeText(txt);
+              flashCopied(btn);
+            }
+          });
+        });
 
-  <footer>
-    <div class="container footer-content">
-      <div class="brand">
-        <img src="../assets/logo.png" alt="Pergamen Logo" class="brand-logo" style="width:32px;height:32px;">
-        <span class="brand-name" style="font-size:1.15rem;">Pergamen</span>
-      </div>
-      <ul class="footer-links">
-        <li><a href="../" class="footer-link">Főoldal</a></li>
-        <li><a href="https://discord.gg/Nt692QF5ha" target="_blank" rel="noopener noreferrer" class="footer-link">Discord</a></li>
-        <li><a href="https://github.com/materadetzky/pergamen" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a></li>
-      </ul>
-      <p class="footer-disclaimer">
-        Készítette: <strong>materadetzky</strong> • Copyright © 2026 Pergamen.
-      </p>
-    </div>
-  </footer>
-
-  <script>
-    function setLang(lang) {
-      document.body.classList.toggle('lang-en', lang === 'en');
-      document.getElementById('btn-hu').classList.toggle('active', lang === 'hu');
-      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
-    }
-    function setOs(os, btn) {
-      document.querySelectorAll('.os-tab').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.os-pane').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById('os-' + os).classList.add('active');
-    }
-    function copyText(txt, btn) {
-      navigator.clipboard.writeText(txt);
-      const prev = btn.textContent;
-      btn.textContent = '✓';
-      setTimeout(() => btn.textContent = prev, 1600);
-    }
-    function copyDaemon(btn) {
-      const cmd = document.getElementById('daemon-cmd').textContent;
-      copyText(cmd, btn);
-    }
-  </script>
-</body>
+        document.querySelectorAll('[data-copy-el]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const el = document.getElementById(btn.getAttribute('data-copy-el'));
+            if (el && navigator.clipboard) {
+              navigator.clipboard.writeText(el.textContent);
+              flashCopied(btn);
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
 </html>

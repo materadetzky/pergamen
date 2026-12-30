@@ -26,10 +26,19 @@ class _HomeWidgetCustomizerScreenState
     extends State<HomeWidgetCustomizerScreen> {
   // 0 = Small, 1 = Medium, 2 = Large
   int _previewSizeIndex = 1;
+  late String _pendingMode;
+  late String _pendingSubjectId;
+  late String _pendingTimetableDay;
+  bool _applying = false;
 
   @override
   void initState() {
     super.initState();
+    final initialSettings =
+        Provider.of<SettingsProvider>(context, listen: false);
+    _pendingMode = initialSettings.widgetContentType;
+    _pendingSubjectId = initialSettings.widgetSubjectId;
+    _pendingTimetableDay = initialSettings.widgetTimetableDay;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         HomeWidgetSyncService.syncFromContext(context);
@@ -71,8 +80,10 @@ class _HomeWidgetCustomizerScreenState
       'day_3': 'Mindig Szerda',
       'day_4': 'Mindig Csütörtök',
       'day_5': 'Mindig Péntek',
+      'apply_btn': 'Alkalmazás',
+      'applied_toast': 'Widget sikeresen frissítve!',
       'tip':
-          'A módosítások azonnal frissítik a kezdőképernyőre kitett kis, közepes és nagy Pergamen widgeteket.',
+          'Válaszd ki a kívánt tartalmat, majd nyomj az Alkalmazás gombra a kezdőképernyő widgetek frissítéséhez.',
     };
     const en = <String, String>{
       'title': 'Customize Widget',
@@ -105,8 +116,10 @@ class _HomeWidgetCustomizerScreenState
       'day_3': 'Always Wednesday',
       'day_4': 'Always Thursday',
       'day_5': 'Always Friday',
+      'apply_btn': 'Apply Changes',
+      'applied_toast': 'Widget updated!',
       'tip':
-          'Changes immediately update all Small, Medium, and Large Pergamen widgets on your Home Screen.',
+          'Select your preferred content and tap Apply Changes to update all Pergamen Home Screen widgets.',
     };
     const de = <String, String>{
       'title': 'Widget anpassen',
@@ -139,8 +152,10 @@ class _HomeWidgetCustomizerScreenState
       'day_3': 'Immer Mittwoch',
       'day_4': 'Immer Donnerstag',
       'day_5': 'Immer Freitag',
+      'apply_btn': 'Anwenden',
+      'applied_toast': 'Widget aktualisiert!',
       'tip':
-          'Änderungen aktualisieren sofort alle kleinen, mittleren und großen Pergamen-Widgets auf dem Startbildschirm.',
+          'Wähle den gewünschten Inhalt und tippe auf Anwenden, um alle Pergamen-Widgets zu aktualisieren.',
     };
     if (isEn) return en[key] ?? hu[key] ?? key;
     if (isDe) return de[key] ?? hu[key] ?? key;
@@ -172,21 +187,53 @@ class _HomeWidgetCustomizerScreenState
     return list;
   }
 
-  Future<void> _applyUpdate(
-    SettingsProvider settings, {
+  void _stageSelection({
     String? contentType,
     String? subjectId,
     String? timetableDay,
-  }) async {
+  }) {
     HapticFeedback.selectionClick();
-    await settings.update(
-      widgetContentType: contentType,
-      widgetSubjectId: subjectId,
-      widgetTimetableDay: timetableDay,
-    );
-    if (mounted) {
-      setState(() {});
-      await HomeWidgetSyncService.syncFromContext(context);
+    setState(() {
+      if (contentType != null) _pendingMode = contentType;
+      if (subjectId != null) _pendingSubjectId = subjectId;
+      if (timetableDay != null) _pendingTimetableDay = timetableDay;
+    });
+  }
+
+  bool _hasPendingChanges(SettingsProvider settings) {
+    return _pendingMode != settings.widgetContentType ||
+        _pendingSubjectId != settings.widgetSubjectId ||
+        _pendingTimetableDay != settings.widgetTimetableDay;
+  }
+
+  Future<void> _commitChanges(SettingsProvider settings, String lang) async {
+    if (_applying) return;
+    setState(() => _applying = true);
+    HapticFeedback.mediumImpact();
+    try {
+      await settings.update(
+        widgetContentType: _pendingMode,
+        widgetSubjectId: _pendingSubjectId,
+        widgetTimetableDay: _pendingTimetableDay,
+      );
+      if (mounted) {
+        await HomeWidgetSyncService.syncFromContext(context);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              duration: const Duration(seconds: 2),
+              content: Text(_tr(lang, 'applied_toast')),
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _applying = false);
+      }
     }
   }
 
@@ -200,17 +247,24 @@ class _HomeWidgetCustomizerScreenState
     final textColor = AppColors.of(context).text;
 
     final subjects = _availableSubjects(gradeProvider, settings);
-    final String activeMode = settings.widgetContentType;
+    final String activeMode = _pendingMode;
     final bool needsSubject = activeMode == 'subject_grades' ||
         activeMode == 'subject_grades_graph';
     final bool needsDay = activeMode == 'timetable';
 
-    final String resolvedSubjectId = subjects.any(
-            (s) => s.id == settings.widgetSubjectId)
-        ? settings.widgetSubjectId
-        : (subjects.isNotEmpty ? subjects.first.id : '');
+    final String resolvedSubjectId =
+        subjects.any((s) => s.id == _pendingSubjectId)
+            ? _pendingSubjectId
+            : (subjects.isNotEmpty ? subjects.first.id : '');
 
-    final payload = HomeWidgetSyncService.buildPayloadMap(context);
+    final bool hasChanges = _hasPendingChanges(settings);
+
+    final payload = HomeWidgetSyncService.buildPayloadMap(
+      context,
+      overrideMode: activeMode,
+      overrideSubjectId: resolvedSubjectId,
+      overrideTimetableDay: _pendingTimetableDay,
+    );
 
     final modes = <({String key, IconData icon})>[
       (key: 'timetable', icon: Icons.calendar_today_rounded),
@@ -424,7 +478,7 @@ class _HomeWidgetCustomizerScreenState
                                   .toList(),
                               onChanged: (val) {
                                 if (val != null) {
-                                  _applyUpdate(settings, subjectId: val);
+                                  _stageSelection(subjectId: val);
                                 }
                               },
                             ),
@@ -441,10 +495,9 @@ class _HomeWidgetCustomizerScreenState
                           bottom: 12.0, left: 20.0, right: 20.0),
                       cardPadding: const EdgeInsets.all(4.0),
                       children: dayOptions.map((d) {
-                        final selected = settings.widgetTimetableDay == d;
+                        final selected = _pendingTimetableDay == d;
                         return PanelButton(
-                          onPressed: () =>
-                              _applyUpdate(settings, timetableDay: d),
+                          onPressed: () => _stageSelection(timetableDay: d),
                           leading: Icon(
                             d == 'dynamic'
                                 ? Icons.bolt_rounded
@@ -481,12 +534,11 @@ class _HomeWidgetCustomizerScreenState
                       return PanelButton(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 14.0, vertical: 4.0),
-                        onPressed: () => _applyUpdate(
-                          settings,
+                        onPressed: () => _stageSelection(
                           contentType: m.key,
                           subjectId: (m.key == 'subject_grades' ||
                                       m.key == 'subject_grades_graph') &&
-                                  settings.widgetSubjectId.isEmpty &&
+                                  _pendingSubjectId.isEmpty &&
                                   subjects.isNotEmpty
                               ? subjects.first.id
                               : null,
@@ -532,7 +584,8 @@ class _HomeWidgetCustomizerScreenState
                   ),
 
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(28.0, 4.0, 28.0, 24.0),
+                    padding: EdgeInsets.fromLTRB(
+                        28.0, 4.0, 28.0, hasChanges ? 104.0 : 24.0),
                     child: Text(
                       _tr(lang, 'tip'),
                       textAlign: TextAlign.center,
@@ -547,6 +600,60 @@ class _HomeWidgetCustomizerScreenState
             ),
           ),
         ],
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+      floatingActionButton: IgnorePointer(
+        ignoring: !hasChanges,
+        child: AnimatedSlide(
+          duration: const Duration(milliseconds: 240),
+          curve: Curves.easeOutCubic,
+          offset: hasChanges ? Offset.zero : const Offset(0, 1.8),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 200),
+            opacity: hasChanges ? 1.0 : 0.0,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20.0),
+              child: useGlass
+                  ? IosLiquidGlassButton(
+                      label: _tr(lang, 'apply_btn'),
+                      sfSymbol: 'checkmark',
+                      isProminent: true,
+                      width: (MediaQuery.sizeOf(context).width - 40.0)
+                          .clamp(160.0, 520.0),
+                      height: 52.0,
+                      fontSize: 16.0,
+                      iconSize: 17.0,
+                      onTap: _applying
+                          ? null
+                          : () => _commitChanges(settings, lang),
+                    )
+                  : SizedBox(
+                      width: (MediaQuery.sizeOf(context).width - 40.0)
+                          .clamp(160.0, 520.0),
+                      height: 52.0,
+                      child: FilledButton.icon(
+                        onPressed: _applying
+                            ? null
+                            : () => _commitChanges(settings, lang),
+                        style: FilledButton.styleFrom(
+                          elevation: 4.0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26.0),
+                          ),
+                        ),
+                        icon: const Icon(Icons.check_rounded, size: 20.0),
+                        label: Text(
+                          _tr(lang, 'apply_btn'),
+                          style: const TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }

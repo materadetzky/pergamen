@@ -91,9 +91,9 @@ jobs:
           codesign --force --verify --verbose --entitlements folio/ios/Runner/Runner.entitlements --sign - build-ipa-full/Payload/Runner.app
 
           cd build-ipa-full
-          zip -qry -9 ../output/Pergamen-1.2.31.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.32.ipa Payload
           cd ..
-          cp output/Pergamen-1.2.31.ipa output/Pergamen-1.2.31-TrollStore.ipa
+          cp output/Pergamen-1.2.32.ipa output/Pergamen-1.2.32-TrollStore.ipa
 
           # -------------------------------------------------------------
           # 2. No-Extensions Fallback IPA (For legacy signers without PlugIns)
@@ -113,7 +113,7 @@ jobs:
           codesign --force --verify --verbose --sign - build-ipa-standard/Payload/Runner.app
 
           cd build-ipa-standard
-          zip -qry -9 ../output/Pergamen-1.2.31-NoExtensions.ipa Payload
+          zip -qry -9 ../output/Pergamen-1.2.32-NoExtensions.ipa Payload
           cd ..
 
           ls -lh output/
@@ -121,7 +121,7 @@ jobs:
       - name: Upload IPA Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.31-iOS
+          name: Pergamen-1.2.32-iOS
           path: output/*.ipa
           retention-days: 14
 
@@ -192,13 +192,13 @@ jobs:
           cd folio
           flutter build apk --release --flavor github
           mkdir -p ../output-apk
-          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.31.apk
+          cp build/app/outputs/flutter-apk/app-github-release.apk ../output-apk/Pergamen-1.2.32.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Pergamen-1.2.31-Android
-          path: output-apk/Pergamen-1.2.31.apk
+          name: Pergamen-1.2.32-Android
+          path: output-apk/Pergamen-1.2.32.apk
           retention-days: 14
 
   create-release:
@@ -213,7 +213,7 @@ jobs:
       - name: Download Android APK Artifact
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.31-Android
+          name: Pergamen-1.2.32-Android
           path: release-assets/
 
       - name: Download iOS IPA Artifacts
@@ -221,7 +221,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: Pergamen-1.2.31-iOS
+          name: Pergamen-1.2.32-iOS
           path: release-assets/
 
       - name: List Release Assets
@@ -231,14 +231,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.2.31"
-          TITLE="Pergamen v1.2.31"
-          NOTES="## ✨ Újdonságok a Pergamen v1.2.31 kiadásban
+          TAG="v1.2.32"
+          TITLE="Pergamen v1.2.32"
+          NOTES="## ✨ Újdonságok a Pergamen v1.2.32 kiadásban
 
-          - 🫧 **100% Valódi Natív Apple SwiftUI iOS 26 Liquid Glass Vezérlők**: Minden gomb (\`.buttonStyle(.glass)\` / \`.buttonStyle(.glassProminent)\`), lenyíló menü (\`Menu\` + \`.buttonStyle(.glass)\`), kapcsoló (natív \`Toggle\`), húzóka/csúszka (natív \`Slider\`), szegmentált választó (natív \`Picker(.segmented)\`), valamint az órarend hétléptetője és napválasztója (\`GlassEffectContainer\` + \`.glassEffect(.regular.interactive())\`) valódi natív iOS 26 SwiftUI üvegfelületet használ — nulla hamis blur/gradiens utánzat, az Apple HIG szerint tiszta tartalomkártyákkal!
-          - 🔄 **Javított iOS Kezdőképernyő Widget Szinkronizáció (SideStore, AltStore, Feather, TrollStore)**: Automatikus App Group azonosító felismerés az aláírt \`embedded.mobileprovision\` és \`ALTApplicationGroups\` alapján + azonnali frissítés stílusváltáskor és az alkalmazás megnyitásakor.
-          - 🤖 **Tiszta Material You Widget-testreszabó Androidon**: Eltávolítottuk az üvegeffektet az Androidos widget-testreszabó képernyőről, így Androidon (és kikapcsolt Liquid Glass mellett) tiszta Material You vezérlők jelennek meg.
-          - ⋯ **Több menü bezáró X eltávolítása**: A navigációs sáv *Több* menüjéből eltávolítottuk a felesleges jobb felső \`✕\` gombot (a többi felugró kártyán megmaradt)."
+          - 🎴 **Új Interaktív Welcome Képernyő Fizikai Kártya-effekttel**: Bejelentkezés előtt egy teljesen új, 4 diás bemutató képernyő fogad élő témájú Pergamen előnézetekkel és 60/120 Hz-es giroszkópos + érintésvezérelt, rugalmasan ütköző lebegő kártyákkal.
+          - ⚡ **Akadásmentes Beállítások Megnyitás (iOS 26 Liquid Glass)**: Az oldalbeúszási animáció közben többé nem jönnek létre párhuzamos \`UIHostingController\` nézetek, így megszűnt a pillanatnyi megakadás és villanás a Beállítások megnyitásakor.
+          - 🫧 **Valódi Natív iOS 26 Liquid Glass a Szünetek & Egyéni Órarend Képernyőkön**: A *Szünetek és szünnapok* valamint az *Egyéni órarend* menük összes gombja, napválasztója, 3 pontos menüje, kapcsolója, legördülője és szerkesztő ablaka valódi natív SwiftUI Liquid Glass vezérlőket használ.
+          - 📱 **Megbízható iOS Widget Szinkronizáció + Felugró Alkalmazás Gomb**: Megosztott Keychain alapú szinkronizációval mostantól ingyenes Apple ID-s sideload (SideStore, AltStore, Sideloadly, Feather) esetén is azonnal frissülnek az iOS widgetek App Group korlát nélkül, a *Widget testreszabása* képernyőn pedig módosításkor felugró natív Liquid Glass **Alkalmazás** gomb véglegesíti a változtatásokat."
 
           if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber --repo "${{ github.repository }}"

@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import Combine
+import CoreMotion
 import WidgetKit
 import background_fetch
 #if canImport(ActivityKit)
@@ -65,6 +66,7 @@ func setupCrashHandler() {
 @objc class AppDelegate: FlutterAppDelegate {
     private var methodChannel: FlutterMethodChannel?
     private var tokenRotationObserver: NSObjectProtocol?
+    private var accelerometerHandler: PergamenAccelerometerStreamHandler?
 
     override func application(
         _ application: UIApplication,
@@ -207,7 +209,8 @@ func setupCrashHandler() {
                         }
                     }
                     UserDefaults.standard.set(json, forKey: "pergamen_widget_payload")
-                    writePergamenLog("Widget data synced across \(groupIds.count) candidate group(s); containers written=\(wroteContainerCount)")
+                    let wroteKeychainCount = Self.writeWidgetKeychain(json: json)
+                    writePergamenLog("Widget data synced across \(groupIds.count) group(s); containers=\(wroteContainerCount), keychain=\(wroteKeychainCount)")
                     if #available(iOS 14.0, *) {
                         WidgetCenter.shared.reloadTimelines(ofKind: "PergamenHomeScreenWidget")
                         WidgetCenter.shared.reloadAllTimelines()
@@ -233,6 +236,14 @@ func setupCrashHandler() {
                     result(FlutterMethodNotImplemented)
                 }
             })
+
+            let accelHandler = PergamenAccelerometerStreamHandler()
+            self.accelerometerHandler = accelHandler
+            let accelChannel = FlutterEventChannel(
+                name: "app.pergamen.students/accelerometer",
+                binaryMessenger: controller.binaryMessenger
+            )
+            accelChannel.setStreamHandler(accelHandler)
 
             if let registrar = self.registrar(forPlugin: "PergamenLiquidGlassNavbarPlugin") {
                 registrar.register(
@@ -464,6 +475,105 @@ func setupCrashHandler() {
         }
         add("group.app.pergamen.students")
         return result
+    }
+
+    static func discoverSharedKeychainGroups() -> [String] {
+        var result: [String] = []
+        func add(_ g: String) {
+            let trimmed = g.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && !trimmed.contains("*") && !result.contains(trimmed) {
+                result.append(trimmed)
+            }
+        }
+
+        let baseBid = Bundle.main.bundleIdentifier ?? "app.pergamen.students"
+        let provURL = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+        if let rawData = try? Data(contentsOf: provURL),
+           let latin = String(data: rawData, encoding: .isoLatin1),
+           let startRange = latin.range(of: "<plist"),
+           let endRange = latin.range(of: "</plist>"),
+           startRange.lowerBound < endRange.upperBound {
+            let xmlSlice = String(latin[startRange.lowerBound..<endRange.upperBound])
+            if let plistData = xmlSlice.data(using: .utf8),
+               let plist = (try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil)) as? [String: Any],
+               let ent = plist["Entitlements"] as? [String: Any] {
+                var teamPrefix = ""
+                if let teams = ent["com.apple.developer.team-identifier"] as? String, !teams.isEmpty {
+                    teamPrefix = teams
+                } else if let teamsArr = plist["TeamIdentifier"] as? [String], let first = teamsArr.first {
+                    teamPrefix = first
+                }
+                if let appId = ent["application-identifier"] as? String, !appId.isEmpty {
+                    if teamPrefix.isEmpty, let dot = appId.firstIndex(of: ".") {
+                        teamPrefix = String(appId[..<dot])
+                    }
+                    add(appId)
+                }
+                if !teamPrefix.isEmpty {
+                    add("\(teamPrefix).app.pergamen.widget.shared")
+                    add("\(teamPrefix).\(baseBid)")
+                }
+                if let kcGroups = ent["keychain-access-groups"] as? [String] {
+                    for g in kcGroups {
+                        if g.hasSuffix(".*") {
+                            let prefix = String(g.dropLast(2))
+                            add("\(prefix).app.pergamen.widget.shared")
+                            add("\(prefix).\(baseBid)")
+                        } else {
+                            add(g)
+                        }
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    static func writeWidgetKeychain(json: String) -> Int {
+        guard let data = json.data(using: .utf8) else { return 0 }
+        let groups = discoverSharedKeychainGroups()
+        var targets: [String?] = groups.map { Optional($0) }
+        targets.append(nil)
+        var wrote = 0
+        for group in targets {
+            var query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: "app.pergamen.widget.shared",
+                kSecAttrAccount as String: "payload_json",
+            ]
+            if let g = group {
+                query[kSecAttrAccessGroup as String] = g
+            }
+            SecItemDelete(query as CFDictionary)
+            var addQuery = query
+            addQuery[kSecValueData as String] = data
+            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+            if SecItemAdd(addQuery as CFDictionary, nil) == errSecSuccess {
+                wrote += 1
+            }
+        }
+        return wrote
+    }
+}
+
+final class PergamenAccelerometerStreamHandler: NSObject, FlutterStreamHandler {
+    private let motionManager = CMMotionManager()
+
+    func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+        guard motionManager.isAccelerometerAvailable else { return nil }
+        motionManager.accelerometerUpdateInterval = 1.0 / 60.0
+        motionManager.startAccelerometerUpdates(to: .main) { data, _ in
+            guard let a = data?.acceleration else { return }
+            events([-a.x * 9.81, -a.y * 9.81, -a.z * 9.81])
+        }
+        return nil
+    }
+
+    func onCancel(withArguments arguments: Any?) -> FlutterError? {
+        if motionManager.isAccelerometerActive {
+            motionManager.stopAccelerometerUpdates()
+        }
+        return nil
     }
 }
 
@@ -1126,6 +1236,8 @@ struct PergamenMenuOptionItem: Identifiable, Equatable {
 final class PergamenLiquidGlassPickerStore: ObservableObject {
     @Published var selectedId: String = ""
     @Published var selectedTitle: String = ""
+    @Published var iconOnlySymbol: String = ""
+    @Published var isCircle: Bool = false
     @Published var options: [PergamenMenuOptionItem] = []
     @Published var isDark: Bool = false
     @Published var tintColor: Color = .accentColor
@@ -1137,38 +1249,66 @@ struct PergamenLiquidGlassPickerMenuSwiftUI: View {
     @ObservedObject var store: PergamenLiquidGlassPickerStore
     let onSelect: (String) -> Void
 
-    var body: some View {
-        GlassEffectContainer {
-            Menu {
-                ForEach(store.options) { opt in
-                    Button {
-                        onSelect(opt.id)
-                    } label: {
-                        if opt.id == store.selectedId {
-                            Label(opt.title, systemImage: "checkmark")
-                        } else if !opt.sfSymbol.isEmpty {
-                            Label(opt.title, systemImage: opt.sfSymbol)
-                        } else {
-                            Text(opt.title)
-                        }
-                    }
-                }
+    @ViewBuilder
+    private var menuItems: some View {
+        ForEach(store.options) { opt in
+            Button {
+                onSelect(opt.id)
             } label: {
-                HStack(spacing: 5) {
-                    Text(store.selectedTitle)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 10.5, weight: .bold))
-                        .opacity(0.72)
+                if store.iconOnlySymbol.isEmpty && opt.id == store.selectedId {
+                    Label(opt.title, systemImage: "checkmark")
+                } else if !opt.sfSymbol.isEmpty {
+                    Label(opt.title, systemImage: opt.sfSymbol)
+                } else {
+                    Text(opt.title)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var menuLabel: some View {
+        if !store.iconOnlySymbol.isEmpty {
+            Image(systemName: store.iconOnlySymbol)
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(store.foregroundColor)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            HStack(spacing: 5) {
+                Text(store.selectedTitle)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 10.5, weight: .bold))
+                    .opacity(0.72)
             }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.capsule)
-            .menuOrder(.fixed)
+            .foregroundStyle(store.foregroundColor)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
+    var body: some View {
+        GlassEffectContainer {
+            if store.isCircle {
+                Menu {
+                    menuItems
+                } label: {
+                    menuLabel
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .menuOrder(.fixed)
+            } else {
+                Menu {
+                    menuItems
+                } label: {
+                    menuLabel
+                }
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
+                .menuOrder(.fixed)
+            }
         }
         .tint(store.tintColor)
         .environment(\.colorScheme, store.isDark ? .dark : .light)
@@ -1233,6 +1373,8 @@ final class PergamenLiquidGlassMenuPlatformView: NSObject, FlutterPlatformView {
     private func applyConfig(_ dict: [String: Any]) {
         store.selectedId = (dict["selectedId"] as? String) ?? ""
         store.selectedTitle = (dict["selectedTitle"] as? String) ?? ""
+        store.iconOnlySymbol = (dict["iconOnlySymbol"] as? String) ?? ""
+        store.isCircle = (dict["isCircle"] as? NSNumber)?.boolValue ?? false
         let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
         store.isDark = isDark
         container.overrideUserInterfaceStyle = isDark ? .dark : .light

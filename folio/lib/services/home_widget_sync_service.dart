@@ -182,7 +182,12 @@ class HomeWidgetSyncService {
   }
 
   /// Builds the full structured widget payload map from live providers.
-  static Map<String, dynamic> buildPayloadMap(BuildContext context) {
+  static Map<String, dynamic> buildPayloadMap(
+    BuildContext context, {
+    String? overrideMode,
+    String? overrideSubjectId,
+    String? overrideTimetableDay,
+  }) {
     final settings = Provider.of<SettingsProvider>(context, listen: false);
     final gradeProvider = Provider.of<GradeProvider>(context, listen: false);
     final timetableProvider =
@@ -263,7 +268,7 @@ class HomeWidgetSyncService {
     final List<double> sampledAvgPoints = _downsample(cumulativePoints, 16);
 
     // ── 3 & 4. Selected Subject Recent Grades & Graph ─────────────────────
-    String targetSubjKey = settings.widgetSubjectId;
+    String targetSubjKey = overrideSubjectId ?? settings.widgetSubjectId;
     if (targetSubjKey.isEmpty || !bySubjectId.containsKey(targetSubjKey)) {
       // Also allow matching by display name
       final matchKey = bySubjectId.keys.cast<String?>().firstWhere(
@@ -323,7 +328,7 @@ class HomeWidgetSyncService {
     }).toList();
 
     // ── 6. Timetable (Preferred Day or Dynamically Next Lessons) ──────────
-    final String dayPref = settings.widgetTimetableDay;
+    final String dayPref = overrideTimetableDay ?? settings.widgetTimetableDay;
     List<Lesson> weekLessons = [];
     if (settings.customTimetableEnabled && !settings.customTimetable.isEmpty) {
       final DateTime monday =
@@ -489,7 +494,7 @@ class HomeWidgetSyncService {
     }
     absItems.sort((a, b) => b.date.compareTo(a.date));
 
-    final String mode = settings.widgetContentType;
+    final String mode = overrideMode ?? settings.widgetContentType;
     String headerTitle = t[mode] ?? 'Pergamen';
     if (mode == 'subject_grades' || mode == 'subject_grades_graph') {
       headerTitle = selectedSubjName;
@@ -503,6 +508,7 @@ class HomeWidgetSyncService {
       'isDark': isDark,
       'accentHex': accentHex,
       'updatedAt': timeFmt.format(now),
+      'updatedAtEpoch': now.millisecondsSinceEpoch,
       'headerTitle': headerTitle,
       'labels': t,
       'avgGrades': {
