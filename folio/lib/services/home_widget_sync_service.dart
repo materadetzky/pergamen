@@ -572,6 +572,8 @@ class HomeWidgetSyncService {
       await _channel.invokeMethod<void>('updateWidgetData', <String, dynamic>{
         'json': jsonEncode(payload),
       });
-    } catch (_) {}
+    } catch (e, st) {
+      debugPrint('[HomeWidgetSyncService] syncFromContext error: $e\n$st');
+    }
   }
 }

@@ -187,23 +187,29 @@ func setupCrashHandler() {
                         result(false)
                         return
                     }
-                    let groupId: String = {
-                        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String],
-                           let first = altGroups.first, !first.isEmpty {
-                            return first
+                    let groupIds = Self.discoverPergamenAppGroups()
+                    var wroteContainerCount = 0
+                    for gid in groupIds {
+                        if let sharedDefaults = UserDefaults(suiteName: gid) {
+                            sharedDefaults.set(json, forKey: "pergamen_widget_payload")
+                            sharedDefaults.synchronize()
                         }
-                        return "group.app.pergamen.students"
-                    }()
-                    if let sharedDefaults = UserDefaults(suiteName: groupId) {
-                        sharedDefaults.set(json, forKey: "pergamen_widget_payload")
-                        sharedDefaults.synchronize()
+                        if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
+                            let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
+                            if let data = json.data(using: .utf8) {
+                                do {
+                                    try data.write(to: fileURL, options: .atomic)
+                                    wroteContainerCount += 1
+                                } catch {
+                                    writePergamenLog("Widget write failed for \(gid): \(error.localizedDescription)")
+                                }
+                            }
+                        }
                     }
                     UserDefaults.standard.set(json, forKey: "pergamen_widget_payload")
-                    if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
-                        let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
-                        try? json.data(using: .utf8)?.write(to: fileURL, options: .atomic)
-                    }
+                    writePergamenLog("Widget data synced across \(groupIds.count) candidate group(s); containers written=\(wroteContainerCount)")
                     if #available(iOS 14.0, *) {
+                        WidgetCenter.shared.reloadTimelines(ofKind: "PergamenHomeScreenWidget")
                         WidgetCenter.shared.reloadAllTimelines()
                     }
                     result(true)
@@ -248,6 +254,14 @@ func setupCrashHandler() {
                 registrar.register(
                     PergamenLiquidGlassSwitchFactory(messenger: controller.binaryMessenger),
                     withId: "app.pergamen.students/liquid_glass_switch"
+                )
+                registrar.register(
+                    PergamenLiquidGlassSliderFactory(messenger: controller.binaryMessenger),
+                    withId: "app.pergamen.students/liquid_glass_slider"
+                )
+                registrar.register(
+                    PergamenLiquidGlassWeekStepperFactory(messenger: controller.binaryMessenger),
+                    withId: "app.pergamen.students/liquid_glass_week_stepper"
                 )
                 registrar.register(
                     PergamenLiquidGlassSurfaceFactory(messenger: controller.binaryMessenger),
@@ -414,6 +428,42 @@ func setupCrashHandler() {
             return ActivityAuthorizationInfo().areActivitiesEnabled
         }
         return false
+    }
+
+    static func discoverPergamenAppGroups() -> [String] {
+        var result: [String] = []
+        func add(_ gid: String) {
+            let trimmed = gid.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty && !result.contains(trimmed) {
+                result.append(trimmed)
+            }
+        }
+
+        let bURL = Bundle.main.bundleURL
+        let provURL = bURL.appendingPathComponent("embedded.mobileprovision")
+        if let rawData = try? Data(contentsOf: provURL),
+           let latin = String(data: rawData, encoding: .isoLatin1),
+           let startRange = latin.range(of: "<plist"),
+           let endRange = latin.range(of: "</plist>"),
+           startRange.lowerBound < endRange.upperBound {
+            let xmlSlice = String(latin[startRange.lowerBound..<endRange.upperBound])
+            if let plistData = xmlSlice.data(using: .utf8),
+               let plist = (try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil)) as? [String: Any],
+               let ent = plist["Entitlements"] as? [String: Any],
+               let groups = ent["com.apple.security.application-groups"] as? [String] {
+                for g in groups { add(g) }
+            }
+        }
+
+        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String] {
+            for g in altGroups { add(g) }
+        }
+
+        if let bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
+            add("group.\(bid)")
+        }
+        add("group.app.pergamen.students")
+        return result
     }
 }
 
@@ -844,7 +894,7 @@ final class PergamenLiquidGlassNavbarView: NSObject, FlutterPlatformView, UITabB
     }
 }
 
-// MARK: - iOS 26+ Native Liquid Glass Button, Menu, SegmentedControl, Switch & Surface
+// MARK: - iOS 26+ Native Liquid Glass Button, Menu, SegmentedControl, Toggle, Slider, WeekStepper & Surface
 
 final class PergamenGenericFallbackView: NSObject, FlutterPlatformView {
     private let container: UIView
@@ -863,7 +913,7 @@ final class PergamenGenericFallbackView: NSObject, FlutterPlatformView {
     }
 }
 
-// 1. Native SwiftUI Liquid Glass Button
+// 1. Native SwiftUI Liquid Glass Button (.buttonStyle(.glass) / .buttonStyle(.glassProminent) / .glassEffect)
 final class PergamenLiquidGlassButtonFactory: NSObject, FlutterPlatformViewFactory {
     private let messenger: FlutterBinaryMessenger
     init(messenger: FlutterBinaryMessenger) {
@@ -904,7 +954,7 @@ struct PergamenLiquidGlassButtonSwiftUI: View {
 
     @ViewBuilder
     private var buttonLabel: some View {
-        HStack(spacing: (store.label.isEmpty || store.sfSymbol.isEmpty) ? 0 : 6) {
+        HStack(spacing: (store.label.isEmpty || store.sfSymbol.isEmpty) ? 0 : 5) {
             if !store.sfSymbol.isEmpty {
                 Image(systemName: store.sfSymbol)
                     .font(.system(size: store.iconSize, weight: .semibold))
@@ -913,11 +963,10 @@ struct PergamenLiquidGlassButtonSwiftUI: View {
                 Text(store.label)
                     .font(.system(size: store.fontSize, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.72)
+                    .minimumScaleFactor(0.75)
             }
         }
         .foregroundStyle(store.isProminent ? Color.white : store.foregroundColor)
-        .padding(.horizontal, store.isCircle ? 0 : 10)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
@@ -938,29 +987,28 @@ struct PergamenLiquidGlassButtonSwiftUI: View {
             } else if store.isCircle {
                 Button(action: onTap) {
                     buttonLabel
-                        .contentShape(Circle())
-                        .glassEffect(.regular.interactive(), in: Circle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
                 .disabled(!store.enabled)
                 .opacity(store.enabled ? 1.0 : 0.45)
             } else if store.isCapsule {
                 Button(action: onTap) {
                     buttonLabel
-                        .contentShape(Capsule())
-                        .glassEffect(.regular.interactive(), in: Capsule())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.capsule)
                 .disabled(!store.enabled)
                 .opacity(store.enabled ? 1.0 : 0.45)
             } else {
                 let shape = RoundedRectangle(cornerRadius: store.cornerRadius, style: .continuous)
                 Button(action: onTap) {
                     buttonLabel
+                        .padding(.horizontal, 10)
                         .contentShape(shape)
-                        .glassEffect(.regular.interactive(), in: shape)
                 }
                 .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: shape)
                 .disabled(!store.enabled)
                 .opacity(store.enabled ? 1.0 : 0.45)
             }
@@ -985,6 +1033,7 @@ final class PergamenLiquidGlassButtonPlatformView: NSObject, FlutterPlatformView
         )
         super.init()
         container.backgroundColor = .clear
+        container.clipsToBounds = false
 
         let root = PergamenLiquidGlassButtonSwiftUI(store: store) { [weak self] in
             self?.channel.invokeMethod("onTap", arguments: nil)
@@ -992,6 +1041,7 @@ final class PergamenLiquidGlassButtonPlatformView: NSObject, FlutterPlatformView
         let hc = UIHostingController(rootView: root)
         hc.view.backgroundColor = .clear
         hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
         hc.safeAreaRegions = []
         hc.view.translatesAutoresizingMaskIntoConstraints = false
         self.host = hc
@@ -1047,7 +1097,7 @@ final class PergamenLiquidGlassButtonPlatformView: NSObject, FlutterPlatformView
     }
 }
 
-// 2. Native SwiftUI Liquid Glass Picker / Dropdown Menu
+// 2. Native SwiftUI Liquid Glass Menu (.buttonStyle(.glass))
 final class PergamenLiquidGlassMenuFactory: NSObject, FlutterPlatformViewFactory {
     private let messenger: FlutterBinaryMessenger
     init(messenger: FlutterBinaryMessenger) {
@@ -1108,17 +1158,16 @@ struct PergamenLiquidGlassPickerMenuSwiftUI: View {
                     Text(store.selectedTitle)
                         .font(.system(size: 13.5, weight: .semibold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.72)
+                        .minimumScaleFactor(0.75)
                     Image(systemName: "chevron.up.chevron.down")
                         .font(.system(size: 10.5, weight: .bold))
                         .opacity(0.72)
                 }
                 .foregroundStyle(store.foregroundColor)
-                .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Capsule())
-                .glassEffect(.regular.interactive(), in: Capsule())
             }
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
             .menuOrder(.fixed)
         }
         .tint(store.tintColor)
@@ -1141,6 +1190,7 @@ final class PergamenLiquidGlassMenuPlatformView: NSObject, FlutterPlatformView {
         )
         super.init()
         container.backgroundColor = .clear
+        container.clipsToBounds = false
 
         let root = PergamenLiquidGlassPickerMenuSwiftUI(store: store) { [weak self] selectedId in
             self?.channel.invokeMethod("onSelected", arguments: ["id": selectedId])
@@ -1148,6 +1198,7 @@ final class PergamenLiquidGlassMenuPlatformView: NSObject, FlutterPlatformView {
         let hc = UIHostingController(rootView: root)
         hc.view.backgroundColor = .clear
         hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
         hc.safeAreaRegions = []
         hc.view.translatesAutoresizingMaskIntoConstraints = false
         self.host = hc
@@ -1207,7 +1258,7 @@ final class PergamenLiquidGlassMenuPlatformView: NSObject, FlutterPlatformView {
     }
 }
 
-// 3. Native UIKit iOS 26 Liquid Glass UISegmentedControl
+// 3. Native SwiftUI iOS 26 Picker(.segmented) + GlassEffectContainer Rich Day Picker
 final class PergamenLiquidGlassSegmentedFactory: NSObject, FlutterPlatformViewFactory {
     private let messenger: FlutterBinaryMessenger
     init(messenger: FlutterBinaryMessenger) {
@@ -1226,12 +1277,111 @@ final class PergamenLiquidGlassSegmentedFactory: NSObject, FlutterPlatformViewFa
 }
 
 @available(iOS 26.0, *)
+final class PergamenLiquidGlassSegmentedStore: ObservableObject {
+    @Published var labels: [String] = []
+    @Published var symbols: [String] = []
+    @Published var subtitles: [String] = []
+    @Published var dots: [Bool] = []
+    @Published var selectedIndex: Int = 0
+    @Published var isDark: Bool = false
+    @Published var tintColor: Color = .accentColor
+    @Published var foregroundColor: Color = .primary
+}
+
+@available(iOS 26.0, *)
+struct PergamenLiquidGlassSegmentedSwiftUI: View {
+    @ObservedObject var store: PergamenLiquidGlassSegmentedStore
+    let onChanged: (Int) -> Void
+
+    var body: some View {
+        let count = max(store.labels.count, store.symbols.count)
+        if count == 0 {
+            Color.clear
+        } else if !store.subtitles.isEmpty {
+            // Rich 2-line Timetable Day Selector inside native GlassEffectContainer
+            GlassEffectContainer(spacing: 6) {
+                HStack(spacing: 4) {
+                    ForEach(0..<count, id: \.self) { idx in
+                        let isSelected = idx == store.selectedIndex
+                        let title = idx < store.labels.count ? store.labels[idx] : ""
+                        let sub = idx < store.subtitles.count ? store.subtitles[idx] : ""
+                        let hasDot = idx < store.dots.count ? store.dots[idx] : false
+                        Button {
+                            if store.selectedIndex != idx {
+                                store.selectedIndex = idx
+                            }
+                            onChanged(idx)
+                        } label: {
+                            VStack(spacing: 1) {
+                                if hasDot {
+                                    Circle()
+                                        .fill(isSelected ? store.tintColor : store.foregroundColor.opacity(0.5))
+                                        .frame(width: 4.5, height: 4.5)
+                                }
+                                Text(title)
+                                    .font(.system(size: 16.5, weight: .bold))
+                                    .lineLimit(1)
+                                if !sub.isEmpty {
+                                    Text(sub)
+                                        .font(.system(size: 11, weight: isSelected ? .bold : .medium))
+                                        .lineLimit(1)
+                                }
+                            }
+                            .foregroundStyle(isSelected ? store.tintColor : store.foregroundColor.opacity(0.76))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(
+                            isSelected
+                                ? .regular.tint(store.tintColor.opacity(0.24)).interactive()
+                                : .clear.interactive(),
+                            in: Capsule()
+                        )
+                    }
+                }
+                .padding(4)
+                .glassEffect(.regular, in: Capsule())
+            }
+            .tint(store.tintColor)
+            .environment(\.colorScheme, store.isDark ? .dark : .light)
+        } else {
+            // Standard native SwiftUI Picker(.segmented)
+            let binding = Binding<Int>(
+                get: { max(0, min(store.selectedIndex, count - 1)) },
+                set: { newIdx in
+                    if store.selectedIndex != newIdx {
+                        store.selectedIndex = newIdx
+                        onChanged(newIdx)
+                    }
+                }
+            )
+            Picker("", selection: binding) {
+                ForEach(0..<count, id: \.self) { i in
+                    let title = i < store.labels.count ? store.labels[i] : ""
+                    let sym = i < store.symbols.count ? store.symbols[i] : ""
+                    if title.isEmpty && !sym.isEmpty {
+                        Image(systemName: sym).tag(i)
+                    } else {
+                        Text(title).tag(i)
+                    }
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .tint(store.tintColor)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .environment(\.colorScheme, store.isDark ? .dark : .light)
+        }
+    }
+}
+
+@available(iOS 26.0, *)
 final class PergamenLiquidGlassSegmentedPlatformView: NSObject, FlutterPlatformView {
     private let container: UIView
     private let channel: FlutterMethodChannel
-    private let segmented: UISegmentedControl
-    private var currentLabels: [String] = []
-    private var currentSymbols: [String] = []
+    private let store = PergamenLiquidGlassSegmentedStore()
+    private var host: UIHostingController<PergamenLiquidGlassSegmentedSwiftUI>?
 
     init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
         self.container = UIView(frame: frame)
@@ -1239,32 +1389,40 @@ final class PergamenLiquidGlassSegmentedPlatformView: NSObject, FlutterPlatformV
             name: "app.pergamen.students/liquid_glass_segmented_\(viewId)",
             binaryMessenger: messenger
         )
-        self.segmented = UISegmentedControl(frame: .zero)
         super.init()
 
         container.backgroundColor = .clear
-        segmented.translatesAutoresizingMaskIntoConstraints = false
-        segmented.apportionsSegmentWidthsByContent = false
-        segmented.addTarget(self, action: #selector(handleChanged(_:)), for: .valueChanged)
-        container.addSubview(segmented)
+        container.clipsToBounds = false
 
-        let top = segmented.topAnchor.constraint(equalTo: container.topAnchor, constant: 2)
-        let bottom = segmented.bottomAnchor.constraint(equalTo: container.bottomAnchor, constant: -2)
+        let root = PergamenLiquidGlassSegmentedSwiftUI(store: store) { [weak self] idx in
+            self?.channel.invokeMethod("onChanged", arguments: ["index": idx])
+        }
+        let hc = UIHostingController(rootView: root)
+        hc.view.backgroundColor = .clear
+        hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
+        hc.safeAreaRegions = []
+        hc.view.translatesAutoresizingMaskIntoConstraints = false
+        self.host = hc
+        container.addSubview(hc.view)
+
+        let top = hc.view.topAnchor.constraint(equalTo: container.topAnchor)
+        let bottom = hc.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
         top.priority = .defaultHigh
         bottom.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            segmented.leadingAnchor.constraint(equalTo: container.leadingAnchor),
-            segmented.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            hc.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            hc.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             top,
             bottom,
         ])
 
         if let dict = args as? [String: Any] {
-            applyConfig(dict, initial: true)
+            applyConfig(dict)
         }
         channel.setMethodCallHandler { [weak self] call, result in
             if call.method == "updateConfig", let dict = call.arguments as? [String: Any] {
-                self?.applyConfig(dict, initial: false)
+                self?.applyConfig(dict)
                 result(nil)
             } else {
                 result(FlutterMethodNotImplemented)
@@ -1274,58 +1432,34 @@ final class PergamenLiquidGlassSegmentedPlatformView: NSObject, FlutterPlatformV
 
     func view() -> UIView { return container }
 
-    @objc private func handleChanged(_ sender: UISegmentedControl) {
-        channel.invokeMethod("onChanged", arguments: ["index": sender.selectedSegmentIndex])
-    }
-
-    private func applyConfig(_ dict: [String: Any], initial: Bool) {
+    private func applyConfig(_ dict: [String: Any]) {
         let labels = (dict["labels"] as? [String]) ?? []
         let symbols = (dict["sfSymbols"] as? [String]) ?? []
+        let subtitles = (dict["subtitles"] as? [String]) ?? []
+        let dots = (dict["dots"] as? [Bool]) ?? []
         let selectedIndex = (dict["selectedIndex"] as? NSNumber)?.intValue ?? 0
         let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
+        store.isDark = isDark
         container.overrideUserInterfaceStyle = isDark ? .dark : .light
 
-        var activeColor: UIColor = isDark ? .white : .black
+        if store.labels != labels { store.labels = labels }
+        if store.symbols != symbols { store.symbols = symbols }
+        if store.subtitles != subtitles { store.subtitles = subtitles }
+        if store.dots != dots { store.dots = dots }
+        if store.selectedIndex != selectedIndex { store.selectedIndex = selectedIndex }
+
         if let t = (dict["tint"] as? NSNumber)?.intValue {
-            activeColor = PergamenLiquidGlassNavbarView.colorFromARGB(t)
+            store.tintColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(t))
         }
-        let inactiveColor: UIColor = (isDark ? UIColor.white : UIColor.black).withAlphaComponent(0.72)
-
-        segmented.setTitleTextAttributes([
-            .font: UIFont.systemFont(ofSize: 13.0, weight: .medium),
-            .foregroundColor: inactiveColor,
-        ], for: .normal)
-        segmented.setTitleTextAttributes([
-            .font: UIFont.systemFont(ofSize: 13.0, weight: .bold),
-            .foregroundColor: activeColor,
-        ], for: .selected)
-
-        if initial || labels != currentLabels || symbols != currentSymbols {
-            currentLabels = labels
-            currentSymbols = symbols
-            segmented.removeAllSegments()
-            let count = max(labels.count, symbols.count)
-            for i in 0..<count {
-                let title = i < labels.count ? labels[i] : ""
-                let sym = i < symbols.count ? symbols[i] : ""
-                if title.isEmpty && !sym.isEmpty, let img = UIImage(systemName: sym) {
-                    segmented.insertSegment(with: img, at: i, animated: false)
-                } else {
-                    segmented.insertSegment(withTitle: title, at: i, animated: false)
-                }
-            }
-        }
-
-        if segmented.numberOfSegments > 0 {
-            let clamped = max(0, min(selectedIndex, segmented.numberOfSegments - 1))
-            if segmented.selectedSegmentIndex != clamped {
-                segmented.selectedSegmentIndex = clamped
-            }
+        if let fg = (dict["foreground"] as? NSNumber)?.intValue {
+            store.foregroundColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(fg))
+        } else {
+            store.foregroundColor = isDark ? .white : .black
         }
     }
 }
 
-// 4. Native UIKit iOS 26 Liquid Glass UISwitch
+// 4. Native SwiftUI iOS 26 Toggle (Liquid Glass Thumb)
 final class PergamenLiquidGlassSwitchFactory: NSObject, FlutterPlatformViewFactory {
     private let messenger: FlutterBinaryMessenger
     init(messenger: FlutterBinaryMessenger) {
@@ -1344,10 +1478,47 @@ final class PergamenLiquidGlassSwitchFactory: NSObject, FlutterPlatformViewFacto
 }
 
 @available(iOS 26.0, *)
+final class PergamenLiquidGlassToggleStore: ObservableObject {
+    @Published var isOn: Bool = false
+    @Published var enabled: Bool = true
+    @Published var isDark: Bool = false
+    @Published var tintColor: Color = .accentColor
+}
+
+@available(iOS 26.0, *)
+struct PergamenLiquidGlassToggleSwiftUI: View {
+    @ObservedObject var store: PergamenLiquidGlassToggleStore
+    let onChanged: (Bool) -> Void
+
+    var body: some View {
+        let binding = Binding<Bool>(
+            get: { store.isOn },
+            set: { newVal in
+                if store.isOn != newVal {
+                    store.isOn = newVal
+                    onChanged(newVal)
+                }
+            }
+        )
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Toggle("", isOn: binding)
+                .labelsHidden()
+                .tint(store.tintColor)
+                .disabled(!store.enabled)
+        }
+        .padding(.trailing, 4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+        .environment(\.colorScheme, store.isDark ? .dark : .light)
+    }
+}
+
+@available(iOS 26.0, *)
 final class PergamenLiquidGlassSwitchPlatformView: NSObject, FlutterPlatformView {
     private let container: UIView
     private let channel: FlutterMethodChannel
-    private let uiSwitch: UISwitch
+    private let store = PergamenLiquidGlassToggleStore()
+    private var host: UIHostingController<PergamenLiquidGlassToggleSwiftUI>?
 
     init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
         self.container = UIView(frame: frame)
@@ -1355,26 +1526,40 @@ final class PergamenLiquidGlassSwitchPlatformView: NSObject, FlutterPlatformView
             name: "app.pergamen.students/liquid_glass_switch_\(viewId)",
             binaryMessenger: messenger
         )
-        self.uiSwitch = UISwitch(frame: .zero)
         super.init()
 
         container.backgroundColor = .clear
-        uiSwitch.translatesAutoresizingMaskIntoConstraints = false
-        uiSwitch.addTarget(self, action: #selector(handleToggle(_:)), for: .valueChanged)
-        container.addSubview(uiSwitch)
+        container.clipsToBounds = false
 
-        let cy = uiSwitch.centerYAnchor.constraint(equalTo: container.centerYAnchor)
-        let cx = uiSwitch.centerXAnchor.constraint(equalTo: container.centerXAnchor)
-        cy.priority = .defaultHigh
-        cx.priority = .defaultHigh
-        NSLayoutConstraint.activate([cx, cy])
+        let root = PergamenLiquidGlassToggleSwiftUI(store: store) { [weak self] val in
+            self?.channel.invokeMethod("onChanged", arguments: ["value": val])
+        }
+        let hc = UIHostingController(rootView: root)
+        hc.view.backgroundColor = .clear
+        hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
+        hc.safeAreaRegions = []
+        hc.view.translatesAutoresizingMaskIntoConstraints = false
+        self.host = hc
+        container.addSubview(hc.view)
+
+        let top = hc.view.topAnchor.constraint(equalTo: container.topAnchor)
+        let bottom = hc.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        top.priority = .defaultHigh
+        bottom.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            hc.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            hc.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            top,
+            bottom,
+        ])
 
         if let dict = args as? [String: Any] {
-            applyConfig(dict, animated: false)
+            applyConfig(dict)
         }
         channel.setMethodCallHandler { [weak self] call, result in
             if call.method == "updateConfig", let dict = call.arguments as? [String: Any] {
-                self?.applyConfig(dict, animated: true)
+                self?.applyConfig(dict)
                 result(nil)
             } else {
                 result(FlutterMethodNotImplemented)
@@ -1384,26 +1569,335 @@ final class PergamenLiquidGlassSwitchPlatformView: NSObject, FlutterPlatformView
 
     func view() -> UIView { return container }
 
-    @objc private func handleToggle(_ sender: UISwitch) {
-        channel.invokeMethod("onChanged", arguments: ["value": sender.isOn])
-    }
-
-    private func applyConfig(_ dict: [String: Any], animated: Bool) {
+    private func applyConfig(_ dict: [String: Any]) {
         let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
+        store.isDark = isDark
         container.overrideUserInterfaceStyle = isDark ? .dark : .light
-        let enabled = (dict["enabled"] as? NSNumber)?.boolValue ?? true
-        uiSwitch.isEnabled = enabled
+        store.enabled = (dict["enabled"] as? NSNumber)?.boolValue ?? true
         if let t = (dict["tint"] as? NSNumber)?.intValue {
-            uiSwitch.onTintColor = PergamenLiquidGlassNavbarView.colorFromARGB(t)
+            store.tintColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(t))
         }
         let val = (dict["value"] as? NSNumber)?.boolValue ?? false
-        if uiSwitch.isOn != val {
-            uiSwitch.setOn(val, animated: animated)
+        if store.isOn != val {
+            withAnimation(.snappy(duration: 0.22)) {
+                store.isOn = val
+            }
         }
     }
 }
 
-// 5. Native UIKit iOS 26 UIGlassEffect Surface Backdrop
+// 5. Native SwiftUI iOS 26 Slider (Liquid Glass Thumb)
+final class PergamenLiquidGlassSliderFactory: NSObject, FlutterPlatformViewFactory {
+    private let messenger: FlutterBinaryMessenger
+    init(messenger: FlutterBinaryMessenger) {
+        self.messenger = messenger
+        super.init()
+    }
+    func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+        return FlutterStandardMessageCodec.sharedInstance()
+    }
+    func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+        if #available(iOS 26.0, *) {
+            return PergamenLiquidGlassSliderPlatformView(frame: frame, viewId: viewId, args: args, messenger: messenger)
+        }
+        return PergamenGenericFallbackView(frame: frame, channelName: "app.pergamen.students/liquid_glass_slider_\(viewId)", messenger: messenger)
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassSliderStore: ObservableObject {
+    @Published var value: Double = 0.5
+    @Published var minValue: Double = 0.0
+    @Published var maxValue: Double = 1.0
+    @Published var step: Double = 0.0
+    @Published var isDark: Bool = false
+    @Published var enabled: Bool = true
+    @Published var tintColor: Color = .accentColor
+}
+
+@available(iOS 26.0, *)
+struct PergamenLiquidGlassSliderSwiftUI: View {
+    @ObservedObject var store: PergamenLiquidGlassSliderStore
+    let onChanged: (Double) -> Void
+    let onChangeEnd: (Double) -> Void
+
+    var body: some View {
+        let safeMax = max(store.minValue + 0.0001, store.maxValue)
+        let binding = Binding<Double>(
+            get: { min(max(store.value, store.minValue), safeMax) },
+            set: { newVal in
+                store.value = newVal
+                onChanged(newVal)
+            }
+        )
+        Group {
+            if store.step > 0 && store.step <= (safeMax - store.minValue) {
+                Slider(
+                    value: binding,
+                    in: store.minValue...safeMax,
+                    step: store.step,
+                    onEditingChanged: { editing in
+                        if !editing {
+                            onChangeEnd(store.value)
+                        }
+                    }
+                )
+            } else {
+                Slider(
+                    value: binding,
+                    in: store.minValue...safeMax,
+                    onEditingChanged: { editing in
+                        if !editing {
+                            onChangeEnd(store.value)
+                        }
+                    }
+                )
+            }
+        }
+        .tint(store.tintColor)
+        .disabled(!store.enabled)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.colorScheme, store.isDark ? .dark : .light)
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassSliderPlatformView: NSObject, FlutterPlatformView {
+    private let container: UIView
+    private let channel: FlutterMethodChannel
+    private let store = PergamenLiquidGlassSliderStore()
+    private var host: UIHostingController<PergamenLiquidGlassSliderSwiftUI>?
+
+    init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
+        self.container = UIView(frame: frame)
+        self.channel = FlutterMethodChannel(
+            name: "app.pergamen.students/liquid_glass_slider_\(viewId)",
+            binaryMessenger: messenger
+        )
+        super.init()
+
+        container.backgroundColor = .clear
+        container.clipsToBounds = false
+
+        let root = PergamenLiquidGlassSliderSwiftUI(
+            store: store,
+            onChanged: { [weak self] val in
+                self?.channel.invokeMethod("onChanged", arguments: ["value": val])
+            },
+            onChangeEnd: { [weak self] val in
+                self?.channel.invokeMethod("onChangeEnd", arguments: ["value": val])
+            }
+        )
+        let hc = UIHostingController(rootView: root)
+        hc.view.backgroundColor = .clear
+        hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
+        hc.safeAreaRegions = []
+        hc.view.translatesAutoresizingMaskIntoConstraints = false
+        self.host = hc
+        container.addSubview(hc.view)
+
+        let top = hc.view.topAnchor.constraint(equalTo: container.topAnchor)
+        let bottom = hc.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        top.priority = .defaultHigh
+        bottom.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            hc.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            hc.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            top,
+            bottom,
+        ])
+
+        if let dict = args as? [String: Any] {
+            applyConfig(dict)
+        }
+        channel.setMethodCallHandler { [weak self] call, result in
+            if call.method == "updateConfig", let dict = call.arguments as? [String: Any] {
+                self?.applyConfig(dict)
+                result(nil)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+
+    func view() -> UIView { return container }
+
+    private func applyConfig(_ dict: [String: Any]) {
+        let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
+        store.isDark = isDark
+        container.overrideUserInterfaceStyle = isDark ? .dark : .light
+        store.enabled = (dict["enabled"] as? NSNumber)?.boolValue ?? true
+        if let mn = (dict["min"] as? NSNumber)?.doubleValue { store.minValue = mn }
+        if let mx = (dict["max"] as? NSNumber)?.doubleValue { store.maxValue = mx }
+        if let st = (dict["step"] as? NSNumber)?.doubleValue { store.step = st }
+        if let v = (dict["value"] as? NSNumber)?.doubleValue, abs(store.value - v) > 0.0001 {
+            store.value = v
+        }
+        if let t = (dict["tint"] as? NSNumber)?.intValue {
+            store.tintColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(t))
+        }
+    }
+}
+
+// 6. Native SwiftUI iOS 26 Timetable Week Stepper (< X. hét > inside GlassEffectContainer)
+final class PergamenLiquidGlassWeekStepperFactory: NSObject, FlutterPlatformViewFactory {
+    private let messenger: FlutterBinaryMessenger
+    init(messenger: FlutterBinaryMessenger) {
+        self.messenger = messenger
+        super.init()
+    }
+    func createArgsCodec() -> FlutterMessageCodec & NSObjectProtocol {
+        return FlutterStandardMessageCodec.sharedInstance()
+    }
+    func create(withFrame frame: CGRect, viewIdentifier viewId: Int64, arguments args: Any?) -> FlutterPlatformView {
+        if #available(iOS 26.0, *) {
+            return PergamenLiquidGlassWeekStepperPlatformView(frame: frame, viewId: viewId, args: args, messenger: messenger)
+        }
+        return PergamenGenericFallbackView(frame: frame, channelName: "app.pergamen.students/liquid_glass_week_stepper_\(viewId)", messenger: messenger)
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassWeekStepperStore: ObservableObject {
+    @Published var title: String = "1. hét"
+    @Published var canPrev: Bool = true
+    @Published var canNext: Bool = true
+    @Published var isDark: Bool = false
+    @Published var tintColor: Color = .accentColor
+    @Published var foregroundColor: Color = .primary
+}
+
+@available(iOS 26.0, *)
+struct PergamenLiquidGlassWeekStepperSwiftUI: View {
+    @ObservedObject var store: PergamenLiquidGlassWeekStepperStore
+    let onAction: (String) -> Void
+
+    var body: some View {
+        GlassEffectContainer(spacing: 8) {
+            HStack(spacing: 0) {
+                Button {
+                    onAction("prev")
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.system(size: 13.5, weight: .bold))
+                        .foregroundStyle(store.foregroundColor.opacity(store.canPrev ? 1.0 : 0.32))
+                        .frame(width: 40, height: 38)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.canPrev)
+
+                Button {
+                    onAction("current")
+                } label: {
+                    Text(store.title)
+                        .font(.system(size: 14.5, weight: .semibold))
+                        .foregroundStyle(store.foregroundColor)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .padding(.horizontal, 4)
+                        .frame(maxWidth: .infinity, maxHeight: 38)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    onAction("next")
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13.5, weight: .bold))
+                        .foregroundStyle(store.foregroundColor.opacity(store.canNext ? 1.0 : 0.32))
+                        .frame(width: 40, height: 38)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!store.canNext)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .glassEffect(.regular.interactive(), in: Capsule())
+        }
+        .tint(store.tintColor)
+        .environment(\.colorScheme, store.isDark ? .dark : .light)
+    }
+}
+
+@available(iOS 26.0, *)
+final class PergamenLiquidGlassWeekStepperPlatformView: NSObject, FlutterPlatformView {
+    private let container: UIView
+    private let channel: FlutterMethodChannel
+    private let store = PergamenLiquidGlassWeekStepperStore()
+    private var host: UIHostingController<PergamenLiquidGlassWeekStepperSwiftUI>?
+
+    init(frame: CGRect, viewId: Int64, args: Any?, messenger: FlutterBinaryMessenger) {
+        self.container = UIView(frame: frame)
+        self.channel = FlutterMethodChannel(
+            name: "app.pergamen.students/liquid_glass_week_stepper_\(viewId)",
+            binaryMessenger: messenger
+        )
+        super.init()
+
+        container.backgroundColor = .clear
+        container.clipsToBounds = false
+
+        let root = PergamenLiquidGlassWeekStepperSwiftUI(store: store) { [weak self] act in
+            self?.channel.invokeMethod("onAction", arguments: ["action": act])
+        }
+        let hc = UIHostingController(rootView: root)
+        hc.view.backgroundColor = .clear
+        hc.view.isOpaque = false
+        hc.view.clipsToBounds = false
+        hc.safeAreaRegions = []
+        hc.view.translatesAutoresizingMaskIntoConstraints = false
+        self.host = hc
+        container.addSubview(hc.view)
+
+        let top = hc.view.topAnchor.constraint(equalTo: container.topAnchor)
+        let bottom = hc.view.bottomAnchor.constraint(equalTo: container.bottomAnchor)
+        top.priority = .defaultHigh
+        bottom.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            hc.view.leadingAnchor.constraint(equalTo: container.leadingAnchor),
+            hc.view.trailingAnchor.constraint(equalTo: container.trailingAnchor),
+            top,
+            bottom,
+        ])
+
+        if let dict = args as? [String: Any] {
+            applyConfig(dict)
+        }
+        channel.setMethodCallHandler { [weak self] call, result in
+            if call.method == "updateConfig", let dict = call.arguments as? [String: Any] {
+                self?.applyConfig(dict)
+                result(nil)
+            } else {
+                result(FlutterMethodNotImplemented)
+            }
+        }
+    }
+
+    func view() -> UIView { return container }
+
+    private func applyConfig(_ dict: [String: Any]) {
+        store.title = (dict["title"] as? String) ?? "1. hét"
+        store.canPrev = (dict["canPrev"] as? NSNumber)?.boolValue ?? true
+        store.canNext = (dict["canNext"] as? NSNumber)?.boolValue ?? true
+        let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
+        store.isDark = isDark
+        container.overrideUserInterfaceStyle = isDark ? .dark : .light
+        if let t = (dict["tint"] as? NSNumber)?.intValue {
+            store.tintColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(t))
+        }
+        if let fg = (dict["foreground"] as? NSNumber)?.intValue {
+            store.foregroundColor = Color(uiColor: PergamenLiquidGlassNavbarView.colorFromARGB(fg))
+        } else {
+            store.foregroundColor = isDark ? .white : .black
+        }
+    }
+}
+
+// 7. Native UIKit iOS 26 UIGlassEffect Surface Backdrop
 final class PergamenLiquidGlassSurfaceFactory: NSObject, FlutterPlatformViewFactory {
     private let messenger: FlutterBinaryMessenger
     init(messenger: FlutterBinaryMessenger) {
@@ -1475,10 +1969,14 @@ final class PergamenLiquidGlassSurfacePlatformView: NSObject, FlutterPlatformVie
         let isDark = (dict["isDark"] as? NSNumber)?.boolValue ?? false
         container.overrideUserInterfaceStyle = isDark ? .dark : .light
         let interactive = (dict["interactive"] as? NSNumber)?.boolValue ?? false
+        let isClear = (dict["isClear"] as? NSNumber)?.boolValue ?? false
         let radius = CGFloat((dict["cornerRadius"] as? NSNumber)?.doubleValue ?? 20.0)
         effectView.layer.cornerRadius = radius
-        let glass = UIGlassEffect(style: .regular)
+        let glass = UIGlassEffect(style: isClear ? .clear : .regular)
         glass.isInteractive = interactive
+        if let t = (dict["tint"] as? NSNumber)?.intValue {
+            glass.tintColor = PergamenLiquidGlassNavbarView.colorFromARGB(t)
+        }
         effectView.effect = glass
     }
 }

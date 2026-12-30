@@ -508,149 +508,106 @@ class ProfileScreenState extends State<ProfileScreen>
         children: [
           const SizedBox(height: 16.0),
 
-          // Hero card
+          // Hero card (clean solid surface per Apple HIG; interactive/badge layer uses native Liquid Glass)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0),
-            child: settings.iosLiquidGlass
-                ? IosLiquidGlassContainer(
-                    cornerRadius: 28.0,
-                    tintColor: colorScheme.primary,
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      children: [
-                        ProfileImage(
-                          heroTag: "profile",
-                          radius: 52.0,
-                          name: firstName,
-                          role: user.role,
-                          profilePictureString: user.picture,
-                          gradeStreak: (user.gradeStreak ?? 0) > 1,
-                          backgroundColor: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 14.0),
-                        Text(
-                          displayName,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 24.0,
-                            fontWeight: FontWeight.w800,
-                            color: colorScheme.onSurface,
-                          ),
-                        ),
-                        if (username.isNotEmpty) ...[
-                          const SizedBox(height: 4.0),
-                          Text(
-                            username,
-                            style: TextStyle(
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.w500,
-                              color:
-                                  colorScheme.onSurface.withValues(alpha: 0.65),
-                            ),
-                          ),
-                        ],
-                        if ((user.gradeStreak ?? 0) > 1) ...[
-                          const SizedBox(height: 16.0),
-                          IosLiquidGlassContainer(
-                            cornerRadius: 20.0,
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14.0, vertical: 8.0),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/images/fire_emoji.png',
-                                  width: 20.0,
-                                ),
-                                const SizedBox(width: 8.0),
-                                Text(
-                                  "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
-                                  style: TextStyle(
-                                    fontSize: 13.0,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  )
-                : Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24.0),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(28.0),
-                    ),
-                    child: Column(
-                      children: [
-                        ProfileImage(
-                          heroTag: "profile",
-                          radius: 52.0,
-                          name: firstName,
-                          role: user.role,
-                          profilePictureString: user.picture,
-                          gradeStreak: (user.gradeStreak ?? 0) > 1,
-                          backgroundColor: colorScheme.primary,
-                        ),
-                        const SizedBox(height: 14.0),
-                        Text(
-                          displayName,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 24.0,
-                            fontWeight: FontWeight.w800,
-                            color: colorScheme.onPrimaryContainer,
-                          ),
-                        ),
-                        if (username.isNotEmpty) ...[
-                          const SizedBox(height: 4.0),
-                          Text(
-                            username,
-                            style: TextStyle(
-                              fontSize: 14.0,
-                              fontWeight: FontWeight.w500,
-                              color: colorScheme.onPrimaryContainer
-                                  .withValues(alpha: 0.6),
-                            ),
-                          ),
-                        ],
-                        if ((user.gradeStreak ?? 0) > 1) ...[
-                          const SizedBox(height: 16.0),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14.0, vertical: 8.0),
-                            decoration: BoxDecoration(
-                              color:
-                                  colorScheme.primary.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(20.0),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Image.asset(
-                                  'assets/images/fire_emoji.png',
-                                  width: 20.0,
-                                ),
-                                const SizedBox(width: 8.0),
-                                Text(
-                                  "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
-                                  style: TextStyle(
-                                    fontSize: 13.0,
-                                    fontWeight: FontWeight.w600,
-                                    color: colorScheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24.0),
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(28.0),
+              ),
+              child: Column(
+                children: [
+                  ProfileImage(
+                    heroTag: "profile",
+                    radius: 52.0,
+                    name: firstName,
+                    role: user.role,
+                    profilePictureString: user.picture,
+                    gradeStreak: (user.gradeStreak ?? 0) > 1,
+                    backgroundColor: colorScheme.primary,
+                  ),
+                  const SizedBox(height: 14.0),
+                  Text(
+                    displayName,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 24.0,
+                      fontWeight: FontWeight.w800,
+                      color: colorScheme.onPrimaryContainer,
                     ),
                   ),
+                  if (username.isNotEmpty) ...[
+                    const SizedBox(height: 4.0),
+                    Text(
+                      username,
+                      style: TextStyle(
+                        fontSize: 14.0,
+                        fontWeight: FontWeight.w500,
+                        color: colorScheme.onPrimaryContainer
+                            .withValues(alpha: 0.6),
+                      ),
+                    ),
+                  ],
+                  if ((user.gradeStreak ?? 0) > 1) ...[
+                    const SizedBox(height: 16.0),
+                    if (isIosLiquidGlassEnabled(context))
+                      IosLiquidGlassContainer(
+                        cornerRadius: 20.0,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0, vertical: 8.0),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              'assets/images/fire_emoji.png',
+                              width: 20.0,
+                            ),
+                            const SizedBox(width: 8.0),
+                            Text(
+                              "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
+                              style: TextStyle(
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14.0, vertical: 8.0),
+                        decoration: BoxDecoration(
+                          color: colorScheme.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(20.0),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.asset(
+                              'assets/images/fire_emoji.png',
+                              width: 20.0,
+                            ),
+                            const SizedBox(width: 8.0),
+                            Text(
+                              "${user.gradeStreak} ${"grade_streak_subtitle".i18n}",
+                              style: TextStyle(
+                                fontSize: 13.0,
+                                fontWeight: FontWeight.w600,
+                                color: colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
           ),
 
           const SizedBox(height: 8.0),

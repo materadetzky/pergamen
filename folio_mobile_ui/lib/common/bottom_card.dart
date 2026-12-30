@@ -1,7 +1,5 @@
-import 'dart:ui' show ImageFilter;
-
-import 'package:folio/theme/colors/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:folio/theme/colors/colors.dart';
 import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class BottomCard extends StatelessWidget {
@@ -12,7 +10,6 @@ class BottomCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool useGlass = isIosLiquidGlassEnabled(context);
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final double bottomInset = MediaQuery.of(context).padding.bottom;
     final Color baseBg = Theme.of(context).scaffoldBackgroundColor;
 
@@ -51,7 +48,7 @@ class BottomCard extends StatelessWidget {
           ? IosLiquidGlassButton(
               sfSymbol: 'xmark',
               isCircle: true,
-              height: 32.0,
+              height: 34.0,
               iconSize: 13.0,
               onTap: () => Navigator.of(context).maybePop(),
             )
@@ -78,33 +75,6 @@ class BottomCard extends StatelessWidget {
     const BorderRadius radius = BorderRadius.vertical(
       top: Radius.circular(28.0),
     );
-
-    if (useGlass) {
-      return ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28.0, sigmaY: 28.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: baseBg.withValues(alpha: isDark ? 0.84 : 0.88),
-              borderRadius: radius,
-              border: Border(
-                top: BorderSide(
-                  color: Colors.white.withValues(alpha: isDark ? 0.24 : 0.80),
-                  width: 1.0,
-                ),
-              ),
-            ),
-            child: Stack(
-              children: [
-                content,
-                closeBtn,
-              ],
-            ),
-          ),
-        ),
-      );
-    }
 
     return Container(
       decoration: BoxDecoration(

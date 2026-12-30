@@ -1,7 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:folio/models/settings.dart';
 import 'package:folio/theme/colors/colors.dart';
-import 'package:flutter/material.dart';
-import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 import 'package:provider/provider.dart';
 
 class Panel extends StatelessWidget {
@@ -22,10 +21,6 @@ class Panel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool useGlass =
-        !isTransparent && isIosLiquidGlassEnabled(context);
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -40,22 +35,7 @@ class Panel extends StatelessWidget {
               borderRadius: BorderRadius.circular(24.0),
               color: isTransparent
                   ? Colors.transparent
-                  : (useGlass
-                      ? Color.alphaBlend(
-                          Colors.white.withValues(alpha: isDark ? 0.06 : 0.45),
-                          Theme.of(context)
-                              .colorScheme
-                              .surface
-                              .withValues(alpha: isDark ? 0.72 : 0.80),
-                        )
-                      : Theme.of(context).colorScheme.surface),
-              border: useGlass
-                  ? Border.all(
-                      color:
-                          Colors.white.withValues(alpha: isDark ? 0.16 : 0.82),
-                      width: 1.0,
-                    )
-                  : null,
+                  : Theme.of(context).colorScheme.surface,
               boxShadow: [
                 if ((hasShadow && !isTransparent) &&
                     Provider.of<SettingsProvider>(context, listen: false)

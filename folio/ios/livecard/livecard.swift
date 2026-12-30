@@ -436,6 +436,62 @@ struct LiveCardWidget_Previews: PreviewProvider {
 
 // MARK: - Pergamen Multi-Size Home Screen Widgets (Small, Medium, Large + iOS 26 Liquid Glass)
 
+private func discoverWidgetAppGroups() -> [String] {
+    var result: [String] = []
+    func add(_ gid: String) {
+        let trimmed = gid.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty && !result.contains(trimmed) {
+            result.append(trimmed)
+        }
+    }
+
+    let bundleURL = Bundle.main.bundleURL
+    var candidateBundles: [URL] = [bundleURL]
+    if bundleURL.pathExtension == "appex" {
+        let parentApp = bundleURL.deletingLastPathComponent().deletingLastPathComponent()
+        if parentApp.pathExtension == "app" {
+            candidateBundles.append(parentApp)
+        }
+    }
+
+    for bURL in candidateBundles {
+        let provURL = bURL.appendingPathComponent("embedded.mobileprovision")
+        if let rawData = try? Data(contentsOf: provURL),
+           let latin = String(data: rawData, encoding: .isoLatin1),
+           let startRange = latin.range(of: "<plist"),
+           let endRange = latin.range(of: "</plist>"),
+           startRange.lowerBound < endRange.upperBound {
+            let xmlSlice = String(latin[startRange.lowerBound..<endRange.upperBound])
+            if let plistData = xmlSlice.data(using: .utf8),
+               let plist = (try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil)) as? [String: Any],
+               let ent = plist["Entitlements"] as? [String: Any],
+               let groups = ent["com.apple.security.application-groups"] as? [String] {
+                for g in groups { add(g) }
+            }
+        }
+
+        let infoURL = bURL.appendingPathComponent("Info.plist")
+        if let infoData = try? Data(contentsOf: infoURL),
+           let infoDict = (try? PropertyListSerialization.propertyList(from: infoData, options: [], format: nil)) as? [String: Any],
+           let altGroups = infoDict["ALTApplicationGroups"] as? [String] {
+            for g in altGroups { add(g) }
+        }
+    }
+
+    if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String] {
+        for g in altGroups { add(g) }
+    }
+
+    if var bid = Bundle.main.bundleIdentifier, !bid.isEmpty {
+        if bid.hasSuffix(".livecard") {
+            bid = String(bid.dropLast(".livecard".count))
+        }
+        add("group.\(bid)")
+    }
+    add("group.app.pergamen.students")
+    return result
+}
+
 struct PergamenWidgetRowData: Identifiable {
     let id = UUID()
     let badge: String
@@ -459,22 +515,34 @@ struct PergamenWidgetPayloadData {
     var graphPoints: [Double] = []
 
     static func load() -> PergamenWidgetPayloadData {
-        let groupId: String = {
-            if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String],
-               let first = altGroups.first, !first.isEmpty {
-                return first
-            }
-            return "group.app.pergamen.students"
-        }()
+        var rawJson: String? = nil
+        let groupIds = discoverWidgetAppGroups()
 
-        var rawJson: String? = UserDefaults(suiteName: groupId)?.string(forKey: "pergamen_widget_payload")
-        if rawJson == nil,
-           let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
-            let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
-            if let data = try? Data(contentsOf: fileURL) {
-                rawJson = String(data: data, encoding: .utf8)
+        // 1. Check shared container files first (bypasses cfprefsd cross-process caching)
+        for gid in groupIds {
+            if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: gid) {
+                let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
+                if let data = try? Data(contentsOf: fileURL),
+                   let str = String(data: data, encoding: .utf8),
+                   !str.isEmpty {
+                    rawJson = str
+                    break
+                }
             }
         }
+
+        // 2. Fallback to shared UserDefaults suites across all candidate App Groups
+        if rawJson == nil {
+            for gid in groupIds {
+                if let str = UserDefaults(suiteName: gid)?.string(forKey: "pergamen_widget_payload"),
+                   !str.isEmpty {
+                    rawJson = str
+                    break
+                }
+            }
+        }
+
+        // 3. Last-resort standard UserDefaults
         if rawJson == nil {
             rawJson = UserDefaults.standard.string(forKey: "pergamen_widget_payload")
         }

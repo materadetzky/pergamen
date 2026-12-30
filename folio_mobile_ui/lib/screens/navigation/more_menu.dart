@@ -23,6 +23,7 @@ class MoreMenu extends StatelessWidget {
     showRoundedModalBottomSheet(
       context,
       showHandle: true,
+      showCloseButton: false,
       child: MoreMenu(outsideContext: context),
     );
   }

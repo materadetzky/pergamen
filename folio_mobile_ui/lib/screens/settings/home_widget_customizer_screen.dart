@@ -27,6 +27,16 @@ class _HomeWidgetCustomizerScreenState
   // 0 = Small, 1 = Medium, 2 = Large
   int _previewSizeIndex = 1;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        HomeWidgetSyncService.syncFromContext(context);
+      }
+    });
+  }
+
   String _tr(String lang, String key) {
     final bool isEn = lang.startsWith('en');
     final bool isDe = lang.startsWith('de');
@@ -186,7 +196,7 @@ class _HomeWidgetCustomizerScreenState
     final gradeProvider = Provider.of<GradeProvider>(context);
     final colorScheme = Theme.of(context).colorScheme;
     final lang = settings.language;
-    final bool useGlass = settings.iosLiquidGlass;
+    final bool useGlass = isIosLiquidGlassEnabled(context);
     final textColor = AppColors.of(context).text;
 
     final subjects = _availableSubjects(gradeProvider, settings);
@@ -279,17 +289,75 @@ class _HomeWidgetCustomizerScreenState
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 14.0),
-                    child: IosLiquidGlassSegmentedControl(
-                      labels: [
-                        _tr(lang, 'size_small'),
-                        _tr(lang, 'size_medium'),
-                        _tr(lang, 'size_large'),
-                      ],
-                      selectedIndex: _previewSizeIndex,
-                      height: 36.0,
-                      onChanged: (idx) =>
-                          setState(() => _previewSizeIndex = idx),
-                    ),
+                    child: useGlass
+                        ? IosLiquidGlassSegmentedControl(
+                            labels: [
+                              _tr(lang, 'size_small'),
+                              _tr(lang, 'size_medium'),
+                              _tr(lang, 'size_large'),
+                            ],
+                            selectedIndex: _previewSizeIndex,
+                            height: 36.0,
+                            onChanged: (idx) =>
+                                setState(() => _previewSizeIndex = idx),
+                          )
+                        : Container(
+                            height: 40.0,
+                            padding: const EdgeInsets.all(4.0),
+                            decoration: BoxDecoration(
+                              color: colorScheme.onPrimaryContainer
+                                  .withValues(alpha: 0.10),
+                              borderRadius: BorderRadius.circular(18.0),
+                            ),
+                            child: Row(
+                              children: List.generate(3, (idx) {
+                                final labels = [
+                                  _tr(lang, 'size_small'),
+                                  _tr(lang, 'size_medium'),
+                                  _tr(lang, 'size_large'),
+                                ];
+                                final bool active = _previewSizeIndex == idx;
+                                return Expanded(
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: () {
+                                      HapticFeedback.selectionClick();
+                                      setState(() => _previewSizeIndex = idx);
+                                    },
+                                    child: AnimatedContainer(
+                                      duration:
+                                          const Duration(milliseconds: 180),
+                                      curve: Curves.easeOutCubic,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: active
+                                            ? colorScheme.secondary
+                                                .withValues(alpha: 0.20)
+                                            : Colors.transparent,
+                                        borderRadius:
+                                            BorderRadius.circular(14.0),
+                                      ),
+                                      child: Text(
+                                        labels[idx],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: active
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: active
+                                              ? colorScheme.secondary
+                                              : colorScheme.onPrimaryContainer
+                                                  .withValues(alpha: 0.68),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ),
                   ),
                 ],
               ),

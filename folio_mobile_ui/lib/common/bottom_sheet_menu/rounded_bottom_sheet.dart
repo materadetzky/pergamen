@@ -1,7 +1,5 @@
-import 'dart:ui' show ImageFilter;
-
-import 'package:folio/theme/colors/colors.dart';
 import 'package:flutter/material.dart';
+import 'package:folio/theme/colors/colors.dart';
 import 'package:folio_mobile_ui/common/liquid_glass/ios_liquid_glass_widgets.dart';
 
 class RoundedBottomSheet extends StatelessWidget {
@@ -24,9 +22,7 @@ class RoundedBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool useGlass =
-        backgroundColor == null && isIosLiquidGlassEnabled(context);
-    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final bool useGlass = isIosLiquidGlassEnabled(context);
     final double bottomInset = MediaQuery.of(context).padding.bottom;
     final Color baseBg =
         backgroundColor ?? Theme.of(context).scaffoldBackgroundColor;
@@ -40,7 +36,8 @@ class RoundedBottomSheet extends StatelessWidget {
         : const SizedBox.shrink();
 
     final Widget columnBody = Padding(
-      padding: EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset * 0.45 : 6.0),
+      padding:
+          EdgeInsets.only(bottom: bottomInset > 0 ? bottomInset * 0.45 : 6.0),
       child: Column(
         mainAxisSize: shrink ? MainAxisSize.min : MainAxisSize.max,
         children: [
@@ -66,7 +63,7 @@ class RoundedBottomSheet extends StatelessWidget {
           ? IosLiquidGlassButton(
               sfSymbol: 'xmark',
               isCircle: true,
-              height: 32.0,
+              height: 34.0,
               iconSize: 13.0,
               onTap: () => Navigator.of(context).maybePop(),
             )
@@ -95,33 +92,6 @@ class RoundedBottomSheet extends StatelessWidget {
       topRight: Radius.circular(borderRadius),
     );
 
-    if (useGlass) {
-      return ClipRRect(
-        borderRadius: sheetRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 28.0, sigmaY: 28.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: baseBg.withValues(alpha: isDark ? 0.84 : 0.88),
-              borderRadius: sheetRadius,
-              border: Border(
-                top: BorderSide(
-                  color: Colors.white.withValues(alpha: isDark ? 0.24 : 0.80),
-                  width: 1.0,
-                ),
-              ),
-            ),
-            child: Stack(
-              children: [
-                columnBody,
-                if (showCloseButton) closeBtn,
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     return Container(
       decoration: BoxDecoration(
         color: baseBg,
@@ -142,6 +112,7 @@ Future<T?> showRoundedModalBottomSheet<T>(
   required Widget child,
   bool rootNavigator = true,
   bool showHandle = true,
+  bool showCloseButton = true,
   Color? backgroundColor,
 }) async {
   return await showModalBottomSheet<T>(
@@ -155,6 +126,7 @@ Future<T?> showRoundedModalBottomSheet<T>(
     builder: (context) => RoundedBottomSheet(
       backgroundColor: backgroundColor,
       showHandle: showHandle,
+      showCloseButton: showCloseButton,
       child: child,
     ),
   );

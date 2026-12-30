@@ -895,28 +895,40 @@ class SettingsScreenState extends State<SettingsScreen>
                     padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 0.0),
                     child: Row(
                       children: [
-                        GestureDetector(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
-                            width: 40.0,
+                        if (settings.iosLiquidGlass)
+                          IosLiquidGlassButton(
+                            sfSymbol: 'chevron.left',
+                            isCircle: true,
                             height: 40.0,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer
-                                  .withValues(alpha: 0.12),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_ios_new_rounded,
-                              size: 18.0,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
+                            iconSize: 15.5,
+                            foregroundColor: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
+                            onTap: () => Navigator.of(context).maybePop(),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            child: Container(
+                              width: 40.0,
+                              height: 40.0,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer
+                                    .withValues(alpha: 0.12),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.arrow_back_ios_new_rounded,
+                                size: 18.0,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
                             ),
                           ),
-                        ),
                         const SizedBox(width: 12.0),
                         Expanded(
                           child: Text(
@@ -932,24 +944,26 @@ class SettingsScreenState extends State<SettingsScreen>
                           ),
                         ),
                         if (isSearching)
-                          GestureDetector(
-                            onTap: () {
-                              _searchController.clear();
-                              setState(() => _searchQuery = '');
-                            },
-                            child: settings.iosLiquidGlass
-                                ? IosLiquidGlassButton(
-                                    sfSymbol: 'xmark',
-                                    isCircle: true,
-                                    height: 40.0,
-                                    iconSize: 15.0,
-                                    foregroundColor: Theme.of(context)
-                                        .colorScheme
-                                        .onPrimaryContainer,
-                                    onTap: () =>
-                                        Navigator.of(context).maybePop(),
-                                  )
-                                : Container(
+                          settings.iosLiquidGlass
+                              ? IosLiquidGlassButton(
+                                  sfSymbol: 'xmark',
+                                  isCircle: true,
+                                  height: 40.0,
+                                  iconSize: 15.0,
+                                  foregroundColor: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                  onTap: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                )
+                              : GestureDetector(
+                                  onTap: () {
+                                    _searchController.clear();
+                                    setState(() => _searchQuery = '');
+                                  },
+                                  child: Container(
                                     width: 40.0,
                                     height: 40.0,
                                     alignment: Alignment.center,
@@ -968,7 +982,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                           .onPrimaryContainer,
                                     ),
                                   ),
-                          ),
+                                ),
                       ],
                     ),
                   ),
@@ -1127,9 +1141,13 @@ class SettingsScreenState extends State<SettingsScreen>
           Expanded(
             child: AnimatedBuilder(
               animation: _hideContainersController,
-              builder: (context, child) => Opacity(
-                opacity: 1 - _hideContainersController.value,
-                child: SingleChildScrollView(
+              builder: (context, scrollBody) {
+                final double op =
+                    (1.0 - _hideContainersController.value).clamp(0.0, 1.0);
+                if (op >= 0.999) return scrollBody!;
+                return Opacity(opacity: op, child: scrollBody);
+              },
+              child: SingleChildScrollView(
                   controller: _scrollController,
                   physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics()),
@@ -1231,7 +1249,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.30",
+                                  "Pergamen v1.2.31",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -1258,7 +1276,6 @@ class SettingsScreenState extends State<SettingsScreen>
                     ),
                   ),
                 ),
-              ),
             ),
           ),
         ],

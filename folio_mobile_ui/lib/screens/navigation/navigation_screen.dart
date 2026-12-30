@@ -210,6 +210,14 @@ class NavigationScreenState extends State<NavigationScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      HomeWidgetSyncService.syncFromContext(context);
+    }
+    super.didChangeAppLifecycleState(state);
+  }
+
+  @override
   void didChangePlatformBrightness() {
     if (settings.theme == ThemeMode.system) {
       Brightness? brightness =
@@ -323,7 +331,10 @@ class NavigationScreenState extends State<NavigationScreen>
             Navigator(
               key: _navigatorState,
               initialRoute: selected.name,
-              onGenerateRoute: (settings) => navigationRouteHandler(settings),
+              onGenerateRoute: (routeSettings) => navigationRouteHandler(
+                routeSettings,
+                instant: isLiquidGlass,
+              ),
             ),
             if (!hasFloatingBottomBar && !isLiquidGlass)
               const Positioned(
