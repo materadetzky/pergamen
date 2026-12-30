@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import Combine
+import WidgetKit
 import background_fetch
 #if canImport(ActivityKit)
 import ActivityKit
@@ -170,6 +171,42 @@ func setupCrashHandler() {
                     center.add(req) { _ in
                         DispatchQueue.main.async { result(true) }
                     }
+                } else {
+                    result(FlutterMethodNotImplemented)
+                }
+            })
+
+            let homeWidgetChannel = FlutterMethodChannel(
+                name: "app.pergamen.students/home_widget",
+                binaryMessenger: controller.binaryMessenger
+            )
+            homeWidgetChannel.setMethodCallHandler({ (call: FlutterMethodCall, result: @escaping FlutterResult) in
+                if call.method == "updateWidgetData" {
+                    guard let args = call.arguments as? [String: Any],
+                          let json = args["json"] as? String else {
+                        result(false)
+                        return
+                    }
+                    let groupId: String = {
+                        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String],
+                           let first = altGroups.first, !first.isEmpty {
+                            return first
+                        }
+                        return "group.app.pergamen.students"
+                    }()
+                    if let sharedDefaults = UserDefaults(suiteName: groupId) {
+                        sharedDefaults.set(json, forKey: "pergamen_widget_payload")
+                        sharedDefaults.synchronize()
+                    }
+                    UserDefaults.standard.set(json, forKey: "pergamen_widget_payload")
+                    if let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+                        let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
+                        try? json.data(using: .utf8)?.write(to: fileURL, options: .atomic)
+                    }
+                    if #available(iOS 14.0, *) {
+                        WidgetCenter.shared.reloadAllTimelines()
+                    }
+                    result(true)
                 } else {
                     result(FlutterMethodNotImplemented)
                 }

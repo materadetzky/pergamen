@@ -11,6 +11,7 @@ import app.pergamen.students.live_activity.LiveLessonNotificationManager
 import app.pergamen.students.notifications.AlertNotificationManager
 import app.pergamen.students.shizuku.ShizukuUpdateManager
 import app.pergamen.students.wear.WearSyncManager
+import app.pergamen.students.widget.PergamenWidgetUpdater
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -154,6 +155,23 @@ class MainActivity : FlutterActivity(), MessageClient.OnMessageReceivedListener 
                     val title = call.argument<String>("title") ?: "Pergamen"
                     val body = call.argument<String>("body") ?: ""
                     alertNotifier.showNotification(id, channel, title, body)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // ── Home Screen Widgets Channel ───────────────────────────────────
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "app.pergamen.students/home_widget"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "updateWidgetData" -> {
+                    val json = call.argument<String>("json") ?: ""
+                    thread {
+                        PergamenWidgetUpdater.saveAndRefreshAll(applicationContext, json)
+                    }
                     result.success(true)
                 }
                 else -> result.notImplemented()

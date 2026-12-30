@@ -153,6 +153,10 @@ class SettingsProvider extends ChangeNotifier {
   String _schoolBreaksNotifiedJson;
   // home layout (JSON-encoded list of HomeWidgetItem)
   String _homeLayout;
+  // OS Home Screen Widget customization (Android & iOS)
+  String _widgetContentType;
+  String _widgetSubjectId;
+  String _widgetTimetableDay;
 
   SettingsProvider({
     DatabaseProvider? database,
@@ -253,6 +257,9 @@ class SettingsProvider extends ChangeNotifier {
     String schoolBreaksJson = '[]',
     String schoolBreaksNotifiedJson = '{}',
     String homeLayout = '',
+    String widgetContentType = 'timetable',
+    String widgetSubjectId = '',
+    String widgetTimetableDay = 'dynamic',
   })  : _database = database,
         _language = language,
         _startPage = startPage,
@@ -350,7 +357,10 @@ class SettingsProvider extends ChangeNotifier {
         _customTimetableJson = customTimetableJson,
         _schoolBreaksJson = schoolBreaksJson,
         _schoolBreaksNotifiedJson = schoolBreaksNotifiedJson,
-        _homeLayout = homeLayout;
+        _homeLayout = homeLayout,
+        _widgetContentType = widgetContentType,
+        _widgetSubjectId = widgetSubjectId,
+        _widgetTimetableDay = widgetTimetableDay;
 
   factory SettingsProvider.fromMap(Map map,
       {required DatabaseProvider database}) {
@@ -475,6 +485,9 @@ class SettingsProvider extends ChangeNotifier {
       schoolBreaksJson: map['school_breaks_json'] ?? '[]',
       schoolBreaksNotifiedJson: map['school_breaks_notified_json'] ?? '{}',
       homeLayout: map['home_layout'] ?? '',
+      widgetContentType: map['widget_content_type'] ?? 'timetable',
+      widgetSubjectId: map['widget_subject_id'] ?? '',
+      widgetTimetableDay: map['widget_timetable_day'] ?? 'dynamic',
     );
   }
 
@@ -580,6 +593,9 @@ class SettingsProvider extends ChangeNotifier {
       "school_breaks_json": _schoolBreaksJson,
       "school_breaks_notified_json": _schoolBreaksNotifiedJson,
       "home_layout": _homeLayout,
+      "widget_content_type": _widgetContentType,
+      "widget_subject_id": _widgetSubjectId,
+      "widget_timetable_day": _widgetTimetableDay,
     };
   }
 
@@ -815,6 +831,38 @@ class SettingsProvider extends ChangeNotifier {
 
   HomeLayout get homeLayout => HomeLayout.fromJson(_homeLayout);
 
+  static const Set<String> validWidgetContentTypes = {
+    'avg_grades',
+    'avg_grades_graph',
+    'subject_grades',
+    'subject_grades_graph',
+    'upcoming_tests',
+    'timetable',
+    'recent_messages',
+    'recent_absences',
+  };
+
+  static const Set<String> validWidgetTimetableDays = {
+    'dynamic',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+  };
+
+  String get widgetContentType =>
+      validWidgetContentTypes.contains(_widgetContentType)
+          ? _widgetContentType
+          : 'timetable';
+
+  String get widgetSubjectId => _widgetSubjectId;
+
+  String get widgetTimetableDay =>
+      validWidgetTimetableDays.contains(_widgetTimetableDay)
+          ? _widgetTimetableDay
+          : 'dynamic';
+
   Future<void> update({
     bool store = true,
     String? language,
@@ -910,6 +958,9 @@ class SettingsProvider extends ChangeNotifier {
     String? schoolBreaksJson,
     String? schoolBreaksNotifiedJson,
     String? homeLayoutJson,
+    String? widgetContentType,
+    String? widgetSubjectId,
+    String? widgetTimetableDay,
   }) async {
     if (language != null && language != _language) _language = language;
     if (startPage != null && startPage != _startPage) _startPage = startPage;
@@ -1208,6 +1259,16 @@ class SettingsProvider extends ChangeNotifier {
     if (homeLayoutJson != null && homeLayoutJson != _homeLayout) {
       _homeLayout = homeLayoutJson;
     }
+    if (widgetContentType != null && widgetContentType != _widgetContentType) {
+      _widgetContentType = widgetContentType;
+    }
+    if (widgetSubjectId != null && widgetSubjectId != _widgetSubjectId) {
+      _widgetSubjectId = widgetSubjectId;
+    }
+    if (widgetTimetableDay != null &&
+        widgetTimetableDay != _widgetTimetableDay) {
+      _widgetTimetableDay = widgetTimetableDay;
+    }
     // change updated at time
     _updatedAt = DateTime.now();
     // Notify UI listeners immediately so toggles/switches respond instantaneously
@@ -1342,6 +1403,9 @@ class SettingsProvider extends ChangeNotifier {
       customTimetableJson: map['custom_timetable_json'],
       schoolBreaksJson: map['school_breaks_json'],
       schoolBreaksNotifiedJson: map['school_breaks_notified_json'],
+      widgetContentType: map['widget_content_type'],
+      widgetSubjectId: map['widget_subject_id'],
+      widgetTimetableDay: map['widget_timetable_day'],
     );
   }
 

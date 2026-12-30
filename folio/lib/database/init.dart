@@ -96,6 +96,10 @@ const settingsDB = DatabaseStruct("settings", {
   "school_breaks_notified_json": String,
   // home dashboard widget layout (JSON-encoded list)
   "home_layout": String,
+  // OS Home Screen Widget customization (Android & iOS)
+  "widget_content_type": String,
+  "widget_subject_id": String,
+  "widget_timetable_day": String,
 });
 // DON'T FORGET TO UPDATE DEFAULT VALUES IN `initDB` MIGRATION OR ELSE PARENTS WILL COMPLAIN ABOUT THEIR CHILDREN MISSING
 // YOU'VE BEEN WARNED!!!

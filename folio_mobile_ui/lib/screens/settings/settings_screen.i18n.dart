@@ -252,6 +252,9 @@ extension SettingsLocalization on String {
           "ios_liquid_glass_title": "Liquid Glass",
           "ios_liquid_glass_sub":
               "Native iOS 26 Liquid Glass navbar, menus, buttons & controls",
+          "customize_widget": "Customize Widget",
+          "customize_widget_sub":
+              "Choose content for Small, Medium & Large Home Screen widgets",
           "subject_icon_pack": "Class Icon Pack",
           "icon_pack_material": "Material Outlined",
           "icon_pack_rounded": "Material Rounded",
@@ -573,6 +576,9 @@ extension SettingsLocalization on String {
           "ios_liquid_glass_title": "Liquid Glass",
           "ios_liquid_glass_sub":
               "Valódi natív iOS 26 Liquid Glass navbar, gombok, menük és vezérlők",
+          "customize_widget": "Widget testreszabása",
+          "customize_widget_sub":
+              "Átlagok, grafikon, órarend, számonkérések, üzenetek vagy hiányzások",
           "subject_icon_pack": "Tantárgy ikoncsomag",
           "icon_pack_material": "Körvonalas (Material)",
           "icon_pack_rounded": "Lekerekített telt",
@@ -885,6 +891,9 @@ extension SettingsLocalization on String {
           "ios_liquid_glass_title": "Liquid Glass",
           "ios_liquid_glass_sub":
               "Natives iOS 26 Liquid Glass für Navbar, Menüs, Tasten & Steuerelemente",
+          "customize_widget": "Widget anpassen",
+          "customize_widget_sub":
+              "Inhalt für kleine, mittlere und große Startbildschirm-Widgets wählen",
           "subject_icon_pack": "Fach-Icon-Paket",
           "icon_pack_material": "Material Umriss",
           "icon_pack_rounded": "Material Abgerundet",

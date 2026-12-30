@@ -347,44 +347,87 @@ header {
   margin-bottom: 4rem;
 }
 
-/* App Showcase Mockup */
+/* App Showcase Mockup — Fitted for iPhone 13 (924x2000 / 9:19.5) */
 .mockup-wrapper {
   position: relative;
-  max-width: 320px;
+  width: 314px;
+  max-width: 88vw;
   margin: 0 auto;
   perspective: 1000px;
 }
 
 .mockup-glow {
   position: absolute;
-  inset: -20px;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.45) 0%, rgba(56, 189, 248, 0.15) 50%, transparent 70%);
-  filter: blur(40px);
+  inset: -22px;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.28) 0%, rgba(59, 130, 246, 0.26) 48%, transparent 72%);
+  filter: blur(42px);
   z-index: -1;
-  border-radius: 50px;
+  border-radius: 56px;
 }
 
 .mockup-phone {
-  background: #111827;
-  border: 4px solid #1f293d;
-  border-radius: 44px;
-  padding: 9px;
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 40px rgba(59, 130, 246, 0.2);
+  background: #080b09;
+  border: 3px solid #2a342d;
+  outline: 1.5px solid rgba(255, 255, 255, 0.12);
+  border-radius: 47px;
+  padding: 10px;
+  box-shadow:
+    0 28px 65px -12px rgba(0, 0, 0, 0.88),
+    0 0 42px rgba(59, 130, 246, 0.18),
+    inset 0 0 0 1.5px #000000;
   position: relative;
   overflow: hidden;
   transition: transform 0.4s ease, box-shadow 0.4s ease;
 }
 
+/* iPhone 13 side hardware button accents */
+.iphone-13-notch {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 114px;
+  height: 23px;
+  background: #080b09;
+  border-radius: 0 0 15px 15px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.iphone-13-notch .notch-speaker {
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: #171c19;
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8);
+}
+
+.iphone-13-notch .notch-camera {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #1e3a5f 0%, #0b1322 65%, #05070b 100%);
+  border: 1px solid #161d26;
+}
+
 .mockup-phone:hover {
   transform: translateY(-6px) scale(1.02);
-  box-shadow: 0 30px 70px -10px rgba(0, 0, 0, 0.9), 0 0 50px rgba(59, 130, 246, 0.35);
+  box-shadow:
+    0 32px 74px -10px rgba(0, 0, 0, 0.92),
+    0 0 52px rgba(74, 222, 128, 0.25);
 }
 
 .mockup-img {
   width: 100%;
+  aspect-ratio: 924 / 2000;
   height: auto;
+  object-fit: cover;
   display: block;
-  border-radius: 34px;
+  border-radius: 36px;
 }
 
 /* Floating Feature Badges around Mockup */

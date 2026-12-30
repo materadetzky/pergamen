@@ -7,7 +7,8 @@ struct Widgets: WidgetBundle {
   var body: some Widget {
       if #available(iOS 16.2, *) {
           LiveCardWidget()
-    }
+      }
+      PergamenHomeScreenWidget()
   }
 }
 
@@ -431,4 +432,477 @@ struct LiveCardWidget_Previews: PreviewProvider {
       }
     }
     
+}
+
+// MARK: - Pergamen Multi-Size Home Screen Widgets (Small, Medium, Large + iOS 26 Liquid Glass)
+
+struct PergamenWidgetRowData: Identifiable {
+    let id = UUID()
+    let badge: String
+    let title: String
+    let subtitle: String
+    let badgeHex: String
+    let highlight: Bool
+    let cancelled: Bool
+}
+
+struct PergamenWidgetPayloadData {
+    var mode: String = "timetable"
+    var iosLiquidGlass: Bool = false
+    var isDark: Bool = true
+    var accentHex: String = "#3B82F6"
+    var headerTitle: String = "Órarend"
+    var primaryStat: String = "—"
+    var secondaryStat: String = ""
+    var emptyMessage: String = "Nyisd meg a Pergament a szinkronizáláshoz"
+    var rows: [PergamenWidgetRowData] = []
+    var graphPoints: [Double] = []
+
+    static func load() -> PergamenWidgetPayloadData {
+        let groupId: String = {
+            if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTApplicationGroups") as? [String],
+               let first = altGroups.first, !first.isEmpty {
+                return first
+            }
+            return "group.app.pergamen.students"
+        }()
+
+        var rawJson: String? = UserDefaults(suiteName: groupId)?.string(forKey: "pergamen_widget_payload")
+        if rawJson == nil,
+           let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: groupId) {
+            let fileURL = containerURL.appendingPathComponent("pergamen_widget_payload.json")
+            if let data = try? Data(contentsOf: fileURL) {
+                rawJson = String(data: data, encoding: .utf8)
+            }
+        }
+        if rawJson == nil {
+            rawJson = UserDefaults.standard.string(forKey: "pergamen_widget_payload")
+        }
+
+        guard let jsonStr = rawJson,
+              let data = jsonStr.data(using: .utf8),
+              let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
+            return PergamenWidgetPayloadData()
+        }
+
+        var out = PergamenWidgetPayloadData()
+        out.mode = (dict["mode"] as? String) ?? "timetable"
+        out.iosLiquidGlass = (dict["iosLiquidGlass"] as? Bool) ?? false
+        out.isDark = (dict["isDark"] as? Bool) ?? true
+        out.accentHex = (dict["accentHex"] as? String) ?? "#3B82F6"
+        out.headerTitle = (dict["headerTitle"] as? String) ?? "Pergamen"
+        let labels = (dict["labels"] as? [String: String]) ?? [:]
+        out.emptyMessage = labels["no_data"] ?? "Nincs adat"
+
+        switch out.mode {
+        case "avg_grades":
+            if let ag = dict["avgGrades"] as? [String: Any] {
+                let overall = (ag["overall"] as? NSNumber)?.doubleValue ?? 0
+                let classAvg = (ag["classAvg"] as? NSNumber)?.doubleValue ?? 0
+                out.primaryStat = overall > 0 ? String(format: "%.2f", overall) : "—"
+                if classAvg > 0 {
+                    out.secondaryStat = "\(labels["class_avg"] ?? "Osztály"): \(String(format: "%.2f", classAvg))"
+                }
+                if let subjs = ag["subjects"] as? [[String: Any]] {
+                    out.rows = subjs.map { s in
+                        let avg = (s["avg"] as? NSNumber)?.doubleValue ?? 0
+                        return PergamenWidgetRowData(
+                            badge: String(format: "%.2f", avg),
+                            title: (s["name"] as? String) ?? "",
+                            subtitle: "",
+                            badgeHex: (s["colorHex"] as? String) ?? out.accentHex,
+                            highlight: false,
+                            cancelled: false
+                        )
+                    }
+                }
+            }
+        case "avg_grades_graph":
+            if let ag = dict["avgGraph"] as? [String: Any] {
+                let cur = (ag["current"] as? NSNumber)?.doubleValue ?? 0
+                out.primaryStat = cur > 0 ? String(format: "%.2f", cur) : "—"
+                out.graphPoints = ((ag["points"] as? [NSNumber]) ?? []).map { $0.doubleValue }
+            }
+        case "subject_grades":
+            if let sg = dict["subjectGrades"] as? [String: Any] {
+                let avg = (sg["subjectAvg"] as? NSNumber)?.doubleValue ?? 0
+                out.secondaryStat = avg > 0 ? String(format: "%.2f", avg) : ""
+                if let list = sg["grades"] as? [[String: Any]] {
+                    out.rows = list.map { g in
+                        PergamenWidgetRowData(
+                            badge: (g["text"] as? String) ?? "",
+                            title: (g["title"] as? String) ?? "",
+                            subtitle: (g["date"] as? String) ?? "",
+                            badgeHex: (g["colorHex"] as? String) ?? out.accentHex,
+                            highlight: false,
+                            cancelled: false
+                        )
+                    }
+                }
+            }
+        case "subject_grades_graph":
+            if let sg = dict["subjectGrades"] as? [String: Any] {
+                let avg = (sg["subjectAvg"] as? NSNumber)?.doubleValue ?? 0
+                out.primaryStat = avg > 0 ? String(format: "%.2f", avg) : "—"
+                out.graphPoints = ((sg["graphPoints"] as? [NSNumber]) ?? []).map { $0.doubleValue }
+            }
+        case "upcoming_tests":
+            out.emptyMessage = labels["no_tests"] ?? "Nincs közelgő számonkérés"
+            if let list = dict["upcomingTests"] as? [[String: Any]] {
+                out.rows = list.map { t in
+                    PergamenWidgetRowData(
+                        badge: (t["date"] as? String) ?? "",
+                        title: (t["subject"] as? String) ?? "",
+                        subtitle: (t["title"] as? String) ?? "",
+                        badgeHex: out.accentHex,
+                        highlight: false,
+                        cancelled: false
+                    )
+                }
+            }
+        case "recent_messages":
+            if let list = dict["recentMessages"] as? [[String: Any]] {
+                out.rows = list.map { m in
+                    PergamenWidgetRowData(
+                        badge: (m["date"] as? String) ?? "",
+                        title: (m["subject"] as? String) ?? "",
+                        subtitle: (m["sender"] as? String) ?? "",
+                        badgeHex: out.accentHex,
+                        highlight: false,
+                        cancelled: false
+                    )
+                }
+            }
+        case "recent_absences":
+            if let ra = dict["recentAbsences"] as? [String: Any] {
+                let absC = (ra["absencesCount"] as? NSNumber)?.intValue ?? 0
+                let missC = (ra["missesCount"] as? NSNumber)?.intValue ?? 0
+                out.secondaryStat = "\(absC) \(labels["absences_short"] ?? "hiányzás") • \(missC) \(labels["misses_short"] ?? "hiány")"
+                if let list = ra["items"] as? [[String: Any]] {
+                    out.rows = list.map { i in
+                        PergamenWidgetRowData(
+                            badge: (i["badge"] as? String) ?? "",
+                            title: (i["subject"] as? String) ?? "",
+                            subtitle: (i["date"] as? String) ?? "",
+                            badgeHex: (i["colorHex"] as? String) ?? "#F59E0B",
+                            highlight: false,
+                            cancelled: false
+                        )
+                    }
+                }
+            }
+        default: // timetable
+            out.emptyMessage = labels["no_lessons"] ?? "Nincs tanóra"
+            if let tt = dict["timetable"] as? [String: Any],
+               let list = tt["lessons"] as? [[String: Any]] {
+                out.rows = list.map { l in
+                    let room = (l["room"] as? String) ?? ""
+                    let time = (l["time"] as? String) ?? ""
+                    let sub = room.isEmpty ? time : "\(time) • \(room)"
+                    return PergamenWidgetRowData(
+                        badge: (l["num"] as? String) ?? "•",
+                        title: (l["subject"] as? String) ?? "",
+                        subtitle: sub,
+                        badgeHex: out.accentHex,
+                        highlight: (l["isCurrent"] as? Bool) ?? false,
+                        cancelled: (l["cancelled"] as? Bool) ?? false
+                    )
+                }
+            }
+        }
+        return out
+    }
+}
+
+struct PergamenHomeEntry: TimelineEntry {
+    let date: Date
+    let payload: PergamenWidgetPayloadData
+}
+
+struct PergamenHomeTimelineProvider: TimelineProvider {
+    func placeholder(in context: Context) -> PergamenHomeEntry {
+        PergamenHomeEntry(date: Date(), payload: PergamenWidgetPayloadData.load())
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (PergamenHomeEntry) -> Void) {
+        completion(PergamenHomeEntry(date: Date(), payload: PergamenWidgetPayloadData.load()))
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PergamenHomeEntry>) -> Void) {
+        let entry = PergamenHomeEntry(date: Date(), payload: PergamenWidgetPayloadData.load())
+        let nextRefresh = Calendar.current.date(byAdding: .minute, value: 15, to: Date()) ?? Date().addingTimeInterval(900)
+        completion(Timeline(entries: [entry], policy: .after(nextRefresh)))
+    }
+}
+
+struct PergamenSparklineView: View {
+    let points: [Double]
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            let pts = points.count >= 2 ? points : [4.0, 4.2, 4.4]
+            let rawMin = pts.min() ?? 1.0
+            let rawMax = pts.max() ?? 5.0
+            let minV = max(1.0, rawMin - 0.25)
+            let maxV = max(minV + 0.3, min(5.1, rawMax + 0.25))
+            let w = geo.size.width
+            let h = geo.size.height
+
+            let coords: [CGPoint] = pts.enumerated().map { idx, val in
+                let x = (CGFloat(idx) / CGFloat(max(1, pts.count - 1))) * w
+                let norm = CGFloat((val - minV) / (maxV - minV))
+                let y = h - norm * max(4, h - 10) - 5
+                return CGPoint(x: x, y: y)
+            }
+
+            ZStack {
+                Path { path in
+                    guard let first = coords.first, let last = coords.last else { return }
+                    path.move(to: first)
+                    for i in 0..<(coords.count - 1) {
+                        let p0 = coords[i]
+                        let p1 = coords[i + 1]
+                        let midX = (p0.x + p1.x) / 2
+                        path.addCurve(to: p1, control1: CGPoint(x: midX, y: p0.y), control2: CGPoint(x: midX, y: p1.y))
+                    }
+                    path.addLine(to: CGPoint(x: last.x, y: h))
+                    path.addLine(to: CGPoint(x: first.x, y: h))
+                    path.closeSubpath()
+                }
+                .fill(
+                    LinearGradient(
+                        colors: [color.opacity(0.34), color.opacity(0.02)],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+
+                Path { path in
+                    guard let first = coords.first else { return }
+                    path.move(to: first)
+                    for i in 0..<(coords.count - 1) {
+                        let p0 = coords[i]
+                        let p1 = coords[i + 1]
+                        let midX = (p0.x + p1.x) / 2
+                        path.addCurve(to: p1, control1: CGPoint(x: midX, y: p0.y), control2: CGPoint(x: midX, y: p1.y))
+                    }
+                }
+                .stroke(color, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+
+                if let last = coords.last {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 7, height: 7)
+                        .position(last)
+                }
+            }
+        }
+    }
+}
+
+struct PergamenHomeWidgetView: View {
+    let entry: PergamenHomeEntry
+    @Environment(\.widgetFamily) private var family
+
+    private var maxRows: Int {
+        switch family {
+        case .systemSmall:
+            return entry.payload.mode == "avg_grades" ? 2 : 2
+        case .systemMedium:
+            return entry.payload.mode == "avg_grades" ? 2 : 3
+        case .systemLarge, .systemExtraLarge:
+            return entry.payload.mode == "avg_grades" ? 5 : 6
+        @unknown default:
+            return 3
+        }
+    }
+
+    private var accent: Color {
+        Color(hex: entry.payload.accentHex)
+    }
+
+    private var isGraphMode: Bool {
+        entry.payload.mode == "avg_grades_graph" || entry.payload.mode == "subject_grades_graph"
+    }
+
+    @ViewBuilder
+    private func rowContainer<Content: View>(highlight: Bool, @ViewBuilder content: () -> Content) -> some View {
+        if #available(iOS 26.0, *), entry.payload.iosLiquidGlass {
+            if highlight {
+                content()
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 3.5)
+                    .glassEffect(.regular.tint(accent.opacity(0.28)), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            } else {
+                content()
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2.5)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            }
+        } else if highlight {
+            content()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        } else {
+            content()
+                .padding(.vertical, 1)
+        }
+    }
+    @ViewBuilder
+    private func badgePill(text: String, hex: String) -> some View {
+        let c = Color(hex: hex)
+        if #available(iOS 26.0, *), entry.payload.iosLiquidGlass {
+            Text(text)
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(c)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .glassEffect(.regular, in: Capsule())
+        } else {
+            Text(text)
+                .font(.system(size: 10.5, weight: .bold))
+                .foregroundStyle(c)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2.5)
+                .background(c.opacity(0.18), in: Capsule())
+        }
+    }
+
+    @ViewBuilder
+    private var contentBody: some View {
+        let p = entry.payload
+        VStack(alignment: .leading, spacing: 6) {
+            // Header
+            HStack(spacing: 5) {
+                Circle()
+                    .fill(accent)
+                    .frame(width: 6, height: 6)
+                Text(p.headerTitle.uppercased())
+                    .font(.system(size: 10.5, weight: .heavy))
+                    .tracking(0.5)
+                    .foregroundStyle(accent)
+                    .lineLimit(1)
+                Spacer(minLength: 2)
+                if !p.secondaryStat.isEmpty && family != .systemSmall && p.mode != "avg_grades" {
+                    Text(p.secondaryStat)
+                        .font(.system(size: 10.5, weight: .bold))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+
+            if isGraphMode {
+                Text(p.primaryStat)
+                    .font(.system(size: family == .systemSmall ? 24 : 28, weight: .heavy))
+                    .foregroundStyle(accent)
+                    .lineLimit(1)
+                PergamenSparklineView(points: p.graphPoints, color: accent)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if p.mode == "avg_grades" {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(p.primaryStat)
+                        .font(.system(size: family == .systemSmall ? 26 : 30, weight: .heavy))
+                        .foregroundStyle(accent)
+                    if !p.secondaryStat.isEmpty && family != .systemSmall {
+                        Text(p.secondaryStat)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+                ForEach(Array(p.rows.prefix(maxRows))) { row in
+                    HStack(spacing: 6) {
+                        Text(row.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        badgePill(text: row.badge, hex: row.badgeHex)
+                    }
+                }
+            } else if p.rows.isEmpty {
+                Spacer()
+                Text(p.emptyMessage)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+                Spacer()
+            } else {
+                Spacer(minLength: 0)
+                ForEach(Array(p.rows.prefix(maxRows))) { row in
+                    rowContainer(highlight: row.highlight) {
+                        HStack(spacing: 7) {
+                            badgePill(text: row.badge, hex: row.badgeHex)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(row.title)
+                                    .font(.system(size: 12.2, weight: row.highlight ? .heavy : .semibold))
+                                    .strikethrough(row.cancelled)
+                                    .foregroundStyle(row.cancelled ? .secondary : .primary)
+                                    .lineLimit(1)
+                                if !row.subtitle.isEmpty && (family != .systemSmall || p.rows.count <= 2) {
+                                    Text(row.subtitle)
+                                        .font(.system(size: 10.2, weight: .medium))
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    var body: some View {
+        if #available(iOS 26.0, *), entry.payload.iosLiquidGlass {
+            GlassEffectContainer {
+                contentBody
+            }
+            .containerBackground(for: .widget) {
+                ZStack {
+                    LinearGradient(
+                        colors: [
+                            accent.opacity(entry.payload.isDark ? 0.24 : 0.18),
+                            Color.white.opacity(entry.payload.isDark ? 0.05 : 0.35)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                }
+            }
+        } else if #available(iOS 17.0, *) {
+            contentBody
+                .environment(\.colorScheme, entry.payload.isDark ? .dark : .light)
+                .containerBackground(for: .widget) {
+                    entry.payload.isDark
+                        ? Color(red: 0.07, green: 0.09, blue: 0.11)
+                        : Color(red: 0.96, green: 0.97, blue: 0.99)
+                }
+        } else {
+            contentBody
+                .padding(14)
+                .background(
+                    entry.payload.isDark
+                        ? Color(red: 0.07, green: 0.09, blue: 0.11)
+                        : Color(red: 0.96, green: 0.97, blue: 0.99)
+                )
+        }
+    }
+}
+
+struct PergamenHomeScreenWidget: Widget {
+    let kind: String = "PergamenHomeScreenWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: PergamenHomeTimelineProvider()) { entry in
+            PergamenHomeWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Pergamen")
+        .description("Órarend, átlagok, grafikonok, számonkérések, üzenetek és hiányzások.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
 }

@@ -7,6 +7,7 @@
 -keep class moe.shizuku.** { *; }
 -keep class com.rosan.dhizuku.** { *; }
 -keep class app.pergamen.students.shizuku.** { *; }
+-keep class app.pergamen.students.widget.** { *; }
 -dontwarn rikka.shizuku.**
 -dontwarn moe.shizuku.**
 -dontwarn com.rosan.dhizuku.**

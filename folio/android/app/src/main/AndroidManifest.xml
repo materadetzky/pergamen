@@ -364,6 +364,43 @@
             android:enabled="true"
             android:exported="true" />
 
+        <!-- ── Home Screen Widgets (Small 2x2, Medium 4x2, Large 4x4) ────── -->
+        <receiver
+            android:name="app.pergamen.students.widget.PergamenWidgetSmallProvider"
+            android:exported="true"
+            android:label="@string/pergamen_widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pergamen_widget_small_info" />
+        </receiver>
+
+        <receiver
+            android:name="app.pergamen.students.widget.PergamenWidgetMediumProvider"
+            android:exported="true"
+            android:label="@string/pergamen_widget_medium_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pergamen_widget_medium_info" />
+        </receiver>
+
+        <receiver
+            android:name="app.pergamen.students.widget.PergamenWidgetLargeProvider"
+            android:exported="true"
+            android:label="@string/pergamen_widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pergamen_widget_large_info" />
+        </receiver>
+
     </application>
 
     <meta-data android:name="flutterEmbedding" android:value="2" />

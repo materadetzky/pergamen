@@ -6,6 +6,7 @@ import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/helpers/notification_helper.dart';
 import 'package:folio/helpers/quick_actions.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/home_widget_sync_service.dart';
 import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/shizuku_service.dart';
@@ -184,6 +185,11 @@ class NavigationScreenState extends State<NavigationScreen>
     // initial sync
     syncAll(context);
     setupQuickActions();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        HomeWidgetSyncService.syncFromContext(context);
+      }
+    });
 
     // Show live activity consent dialog on iOS
     if (Platform.isIOS &&

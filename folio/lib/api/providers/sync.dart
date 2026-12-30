@@ -18,6 +18,7 @@ import 'package:folio_kreta_api/providers/note_provider.dart';
 import 'package:folio_kreta_api/providers/timetable_provider.dart';
 import 'package:folio/api/providers/wear_provider.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/home_widget_sync_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
@@ -50,6 +51,9 @@ Future<void> syncAll(BuildContext context) async {
       Provider.of<EventProvider>(context, listen: false).fetch(),
       Provider.of<AbsenceProvider>(context, listen: false).fetch(),
     ]);
+    try {
+      await HomeWidgetSyncService.syncFromContext(context);
+    } catch (_) {}
     lock = false;
     return Future.value();
   }
@@ -161,6 +165,11 @@ Future<void> syncAll(BuildContext context) async {
     // Push fresh data to the paired WearOS watch (no-op if not paired/enabled)
     try {
       Provider.of<WearProvider>(context, listen: false).syncToWatch(context);
+    } catch (_) {}
+
+    // Push fresh data to Android & iOS Home Screen Widgets
+    try {
+      await HomeWidgetSyncService.syncFromContext(context);
     } catch (_) {}
   });
 }

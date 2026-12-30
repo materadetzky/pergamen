@@ -32,6 +32,7 @@ import 'package:folio/api/providers/live_card_provider.dart';
 import 'package:folio/api/providers/update_provider.dart';
 import 'package:folio/models/icon_pack.dart';
 import 'package:folio/models/settings.dart';
+import 'package:folio/services/home_widget_sync_service.dart';
 import 'package:folio/services/ios_liquid_glass_service.dart';
 import 'package:folio/services/local_notification_service.dart';
 import 'package:folio/services/shizuku_service.dart';
@@ -50,6 +51,7 @@ import 'package:folio_mobile_ui/common/splitted_panel/splitted_panel.dart';
 import 'package:folio_mobile_ui/common/widgets/grade/surprise_grade.dart';
 import 'package:folio_mobile_ui/common/widgets/update/update_viewable.dart';
 import 'package:folio_mobile_ui/screens/settings/custom_timetable_editor_screen.dart';
+import 'package:folio_mobile_ui/screens/settings/home_widget_customizer_screen.dart';
 import 'package:folio_mobile_ui/screens/settings/live_activity_consent_dialog.dart';
 import 'package:folio_mobile_ui/screens/settings/navbar_order_screen.dart';
 import 'package:folio_mobile_ui/screens/settings/app_icon_screen.dart';
@@ -1229,7 +1231,7 @@ class SettingsScreenState extends State<SettingsScreen>
                                   borderRadius: BorderRadius.circular(24.0),
                                 ),
                                 child: Text(
-                                  "Pergamen v1.2.29",
+                                  "Pergamen v1.2.30",
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall!
@@ -2077,6 +2079,9 @@ class SettingsScreenState extends State<SettingsScreen>
                 _haptic();
                 settings.update(iosLiquidGlass: !settings.iosLiquidGlass);
                 setState(() {});
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (mounted) HomeWidgetSyncService.syncFromContext(context);
+                });
               },
               leading:
                   Icon(Icons.blur_on_rounded, size: 22.0, color: iconColor),
@@ -2105,6 +2110,9 @@ class SettingsScreenState extends State<SettingsScreen>
                   _haptic();
                   settings.update(iosLiquidGlass: v);
                   setState(() {});
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (mounted) HomeWidgetSyncService.syncFromContext(context);
+                  });
                 },
               ),
             ),
@@ -2302,6 +2310,44 @@ class SettingsScreenState extends State<SettingsScreen>
             ),
           ),
           const MenuNavbarOrder(),
+          PanelButton(
+            onPressed: () async {
+              _haptic();
+              await Navigator.of(context, rootNavigator: true).push(
+                CupertinoPageRoute(
+                  builder: (_) => const HomeWidgetCustomizerScreen(),
+                ),
+              );
+              if (mounted) {
+                setState(() {});
+                HomeWidgetSyncService.syncFromContext(context);
+              }
+            },
+            leading:
+                Icon(Icons.widgets_rounded, size: 22.0, color: iconColor),
+            title: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('customize_widget'.i18n,
+                    style: TextStyle(color: titleColor)),
+                const SizedBox(height: 2.0),
+                Text(
+                  'customize_widget_sub'.i18n,
+                  style: TextStyle(
+                    fontSize: 12.0,
+                    fontWeight: FontWeight.w400,
+                    color: valueColor,
+                  ),
+                ),
+              ],
+            ),
+            trailing: Icon(
+              Icons.keyboard_arrow_right_rounded,
+              size: 20.0,
+              color: chevronColor,
+            ),
+          ),
         ],
       ),
 
